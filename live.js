@@ -431,7 +431,7 @@ function gekAan(s, vanaf = 0) {
 }
 function gekUit() { if (!gekS) return; gekS = null; clearInterval(gekT); }
 function step(abs, t, sd) {
-  const s = abs % 16, bar = (abs / 16) | 0; stukStap(abs, t, sd); lagenStap(abs, t, sd); opStap(abs, t, sd);
+  const s = abs % 16, bar = (abs / 16) | 0; if (run.auto) autoStap(abs, t); stukStap(abs, t, sd); lagenStap(abs, t, sd); opStap(abs, t, sd);
   if (s === 0) {
     if (pending && !run.mix) { const g = pending; pending = null; if (!hoorbaar()) takeover(g, t); else mixStart(g, t, abs); }
     const live = shapes.filter(x => x.on); if (!run.neemt && run.bars.length > 47) run.bars.shift(); run.bars.push([t, key, clamp(live.reduce((a, x) => a + x.size * genres[x.g].vol, 0) / 3.2, .12, 1), 0]);
@@ -627,7 +627,7 @@ function invallen(s, H) {
 function invalStap(abs, t) {
   const I = run.inval; if (!I) return; if (I.vanaf < 0) { I.vanaf = abs; return; } const l = INVAL[I.n++]; for (const k of l) if (!I.weg.has(k)) { const o = byId(beeldG(), k); setOn(o, true, t); erin(o); } if (I.n === 2) flash(t, .5); if (I.n >= INVAL.length) run.inval = null;
 }
-const zelf = s => { if (run && run.inval) run.inval.weg.add(s.type); const O = run ? run.op : plan; if (O && s.g !== EIGEN && aanV(s)) O.rest = O.rest.filter(k => k !== s.type); };
+const zelf = s => { if (run && run.auto) run.auto.los.add(s.type); if (run && run.inval) run.inval.weg.add(s.type); const O = run ? run.op : plan; if (O && s.g !== EIGEN && aanV(s)) O.rest = O.rest.filter(k => k !== s.type); };
 /* ---- elke keer een ander begin, en van daaruit opbouwen ----
    De reload kiest een andere stijl, andere patronen en een andere volgorde. Je begint met één klank; om de vier maten komt er een laag bij, bij snelle stijlen om de acht.
    Tik je iets zelf aan, dan is het er meteen. Wat je zelf uitzet komt niet vanzelf terug. Ook een track bouwt zo op, met wat er in je opzet staat. */
@@ -645,7 +645,7 @@ function opStap(abs, t, sd) {
   O.gl = O.gl.filter(x => { if (run.mix || !x.s.on) { if (!run.mix) x.s.mix = 1; return false; } const u = clamp((abs - x.abs) / 32, 0, 1); x.s.mix = .35 + .65 * u; apply(x.s, t, sd); return u < 1; });
   if (abs % 16 || run.mix || run.build) return; const S = run.stuk; if (run.wilIntro === true || S && !S.los && (S.soort === 'outro' || S.beat < .3)) return;
   if (O.vanaf < 0 && !O.nu) { O.vanaf = abs; return; } O.rest = O.rest.filter(k => !aanV(byId(beeldG(), k))); if (!O.rest.length) { if (!O.gl.length) run.op = null; return; }
-  const N = T.bpm < 150 ? 4 : 8, zwaar = k => k === 'kick' || k === 'bas'; if (!O.nu && abs - O.vanaf < N * 16) { if (abs - O.vanaf === (N - 1) * 16 && zwaar(O.rest[0])) veeg(t, sd * 16); return; }
+  const N = T.bpm < 150 || run.auto ? 4 : 8, zwaar = k => k === 'kick' || k === 'bas'; if (!O.nu && abs - O.vanaf < N * 16) { if (abs - O.vanaf === (N - 1) * 16 && zwaar(O.rest[0])) veeg(t, sd * 16); return; }
   O.nu = false; O.vanaf = abs; const k = O.rest.shift(), o = byId(beeldG(), k), hard = HARD[k] || k === 'klap'; o.mix = hard ? 1 : .35; setOn(o, true, t); if (!hard) O.gl.push({ s: o, abs }); if (zwaar(k)) { flash(t, .5); if (k === 'kick') INST.impact(master, t, .35); }
 }
 function begin(met = null) {          // de opzet laten lopen; met = 'intro' of 'vocal': die eerst
@@ -655,7 +655,7 @@ function begin(met = null) {          // de opzet laten lopen; met = 'intro' of 
   strip = run.bars; state = 'speelt'; geweest = true; $('klaar').hidden = true; $('band').pause(); do1('begin'); applyAll(0); if (!run.wilIntro) INST.impact(master, t, .4); flash(t, 1);
 }
 function opnemen() {                  // tik: op de volgende maat. Nog een tik voor die tijd: toch niet
-  if (state === 'klaar' || state === 'sluit' || !opzetKlaar() || run && run.neemt) return; do1('neem'); wake();
+  if (state === 'klaar' || state === 'sluit' || !opzetKlaar() || run && run.neemt) return; do1('neem'); autoWil = false; wake();
   if (run && !run.pauze) run.wilTrack = !run.wilTrack; else { openUp(); startTrack(now() + .1); }
 }
 function startTrack(t1) {
@@ -663,9 +663,52 @@ function startTrack(t1) {
   for (const k in pads) pads[k] = 0; pending = null; dreunOn = false; dreunHit.length = 0; hush(t1); lusUit(t1); preview(null); T.bpm = opzet.bpm; delays();
   for (const k of ['drum', 'music', 'rev', 'dly']) { const x = master[k].gain; x.cancelScheduledValues(t1); x.setTargetAtTime(0, t1, .004); x.setValueAtTime(0, t0 - .012); x.linearRampToValueAtTime(1, t0 - .004); }
   for (let i = 0; i < 4; i++) { const o = ac.createOscillator(), a = ac.createGain(), t = t1 + i * sd4; o.frequency.value = i ? 880 : 1320; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(.16, t + .002); a.gain.exponentialRampToValueAtTime(.001, t + .07); o.connect(a); a.connect(ac.destination); o.start(t); o.stop(t + .08); }      // aftellen: hoor je wel, komt niet in de mp3
-  run = { step: 0, nextT: t0, t0, bars: [], times: [], build: null, hak: null, neemt: true }; const e = eerste(); if (e) { run.eerst = e; run.wilIntro = true; }
-  { const l = TRACKORDE.filter(k => byId(beeldG(), k).type === k && byId(beeldG(), k).on); if (!eigenAan().length) l.shift(); for (const k of l) byId(beeldG(), k).on = false; if (l.length) run.op = { rest: l, vanaf: -1, gl: [] }; }      // de track bouwt op: eerst je sample of één klank, dan de rest van je opzet
+  run = { step: 0, nextT: t0, t0, bars: [], times: [], build: null, hak: null, neemt: true }; const auto = autoWil; autoWil = false; if (auto) run.auto = nieuwAuto(); const e = eerste(); if (e) { run.eerst = e; run.wilIntro = true; }
+  { let l = TRACKORDE.filter(k => byId(beeldG(), k).type === k && byId(beeldG(), k).on); if (auto) l = autoVul(l); if (!eigenAan().length) { const k = l.shift(); if (auto) setOn(byId(beeldG(), k), true); } for (const k of l) byId(beeldG(), k).on = false; if (l.length) run.op = { rest: l, vanaf: -1, gl: [] }; }      // de track bouwt op: eerst je sample of één klank, dan de rest van je opzet
   strip = run.bars; state = 'speelt'; $('klaar').hidden = true; $('band').pause(); applyAll(t1 + .03); recStart(t0); if (!e) INST.impact(master, t0, .5); flash(t0, 1);
+}
+/* ================= auto =================
+   Eén tik: hij neemt een track op en bouwt die zelf op, met wat jij hebt klaargezet. Intro, vocal of beat eerst, laag voor laag erbij, een opmaat, vol, een rustig stuk, nog een keer vol, afpellen en de outro.
+   Jij kunt overal aan blijven zitten: wat je zelf aantikt laat hij verder met rust, en zolang je iets vasthoudt wacht hij met de volgende stap. */
+let autoWil = false;
+const nieuwAuto = () => ({ v0: -1, op0: -1, uit0: -1, los: new Set(), pads: new Set(), terug: [], wacht: 0 });
+function autoTik() {
+  if (state === 'klaar' || state === 'sluit') return; if (run && run.auto) { autoUit(); SAMPLER.zeg('Auto is uit. De opname loopt door, jij neemt het over.', 5); return; }
+  wake(); if (run && run.neemt) { run.auto = nieuwAuto(); return; } if (run && run.wilTrack && autoWil) { run.wilTrack = autoWil = false; return; }
+  autoWil = true; if (run && !run.pauze) run.wilTrack = true; else { openUp(); startTrack(now() + .1); }
+}
+function autoUit() { const A = run && run.auto; if (!A) return; for (const p of A.pads) pads[p] = 0; run.auto = null; }
+function autoVul(l) {                  // te weinig aan voor een track? Dan vult hij aan, in een steeds andere volgorde
+  const o = ORDES[Math.random() * ORDES.length | 0]; return [...o, ...l.filter(k => !o.includes(k))];
+}
+function autoStap(abs, t) {
+  const A = run.auto; if (!A || state !== 'speelt' || run.pauze) return; const s = abs % 16, bar = abs / 16 | 0, S = run.stuk;
+  const pad = (k, aan) => { if ([...ptr.values()].some(d => d.k === 'pad' && d.p === k)) return; if (aan) { pads[k] = 1; A.pads.add(k); } else if (A.pads.delete(k)) pads[k] = 0; };
+  if (S && !S.los && S.soort === 'outro') {      // de outro loopt een paar maten en gaat dan weg: dat is het eind
+    for (const p of [...A.pads]) pad(p, false); if (A.uit0 < 0) A.uit0 = bar; const L = S.q.lus, m = L ? 8 : clamp(Math.ceil((S.q.heel.duration + .5) * T.bpm / 240), 4, 16); if (s === 0 && bar - A.uit0 >= m && !gekS) S.def = true; return;
+  }
+  if (run.wilIntro === true || run.wilOutro) return;
+  if (S && !S.los) {                    // eerst de intro of de vocal alleen, dan de beat erdoorheen
+    if (s || S.auto || S.hand || gekS) return; const m = (abs - S.abs) / 16, uit = S.soort === 'vocal' ? t >= S.eind : !!S.q.lus && m >= 8; if (S.soort === 'vocal' && uit && A.voc === undefined) A.voc = m; if (m >= (S.zelf ? 24 : 20) || !S.zelf && uit && (S.soort !== 'vocal' || m - A.voc >= 2)) stukVanzelf(); return;
+  }
+  if (A.v0 < 0) { if (A.op0 < 0) A.op0 = bar; if (run.op && run.op.vanaf >= 0) A.blok = run.op.vanaf / 16 % 4; if (s || run.mix || run.op && bar - A.op0 < 40 || bar % 4 !== (A.blok ?? bar % 4)) return; A.v0 = bar; }
+  if (s === 0 && bar > A.v0 && (gekS || run.mix || [...ptr.values()].some(d => d.k === 'pad' || d.k === 'schuif')) && A.wacht < 16) { A.wacht++; A.v0++; return; }      // jij bent bezig: hij wacht
+  const n = bar - A.v0, laag = (k, aan) => { if (!deck[k] || A.los.has(k) || mijnStuk(k)) return; if (aan) { if (!M.lagen[k]) deelAan(deelVan[k]); else if (M.doel[k] === 0) M.doel[k] = 1; } else if (M.lagen[k]) M.doel[k] = 0; };
+  const uit = (...l) => { for (const k of l) { const o = byId(beeldG(), k); if (o.on && !A.los.has(k)) { setOn(o, false, t); A.terug.push(k); } } }, terug = () => { for (const k of A.terug) if (!A.los.has(k)) setOn(byId(beeldG(), k), true, t); A.terug = []; };
+  if (s === 0) switch (n) {
+    case 2: pad('bouw', true); break;
+    case 4: pad('bouw', false); laag('vocal', true); break;
+    case 8: pad('gat', false); break;
+    case 12: pad('hak', false); laag('vocal', false); uit('kick', 'knal', 'bas'); laag('intro', true); break;
+    case 16: pad('bouw', true); break;
+    case 20: pad('gat', false); pad('bouw', false); terug(); laag('intro', false); laag('vocal', true); break;
+    case 24: pad('gat', false); break;
+    case 28: pad('hak', false); laag('vocal', false); laag('intro', false); uit('akkoord', 'melodie'); break;
+    case 30: uit('klap', 'perc'); break;
+    case 32: if (deck.outro) finish(); else uit('bas', 'knal'); break;
+    case 34: finish(); break;
+  }
+  else if (s === 12 && (n === 7 || n === 23)) pad('gat', true); else if (s === 14 && n === 19) pad('gat', true); else if (s === 8 && (n === 11 || n === 27)) pad('hak', true);
 }
 function naarOpzet() {                // de track is klaar of afgebroken: alles staat weer zoals voor het opnemen
   if (run) { const t = now(); endBuild(t, false); for (const k of ['drum', 'music', 'rev', 'dly']) { const x = master[k].gain; x.cancelScheduledValues(t); x.setTargetAtTime(0, t, .04); } if (rec && !rec.closed) { rec.quiet = true; recStop(t + .3); } }
@@ -804,14 +847,14 @@ function resize() {
     G.stijl = GENRES.map((k, i) => ({ g: k, x: W * .5 + (i - (GENRES.length - 1) / 2) * Math.min(56, W * .104), y: my + [1, -2, 2, -1][i % 4], r: Math.min(13, W * .031) })); GENRES.forEach(k => cell(k, W * .5, my + 26 + vh * .43, W * .46, vh * .43)); cell(EIGEN, W * .5, my + 30 + vh * .97, W * .42, 22);
     const pR = Math.min(W * .225, usable * .13), cy = y0 + rowH * 2 + pR + 22; G.ring = { x: pR + 26, y: cy, r: pR };
     const sx = G.ring.x + pR + 46, sw = (W - 24 - sx) / 3; G.slid = [0, 1, 2, 3].map(i => ({ x: sx + sw * i, y0: cy - pR * .9 + [6, -5, 3, -2][i], y1: cy + pR * .72 + [0, 7, -4, 5][i] }));
-    const yb = bot - Math.min(40, W * .1), sy = (cy + pR + yb - 44) / 2 + 6; G.again = { x: W * .14, y: sy + 3, r: 19 }; G.dreun = { x: W * .5, y: sy - 3, r: Math.min(25, W * .062) }; 
+    const yb = bot - Math.min(40, W * .1), sy = (cy + pR + yb - 44) / 2 + 6; G.again = { x: W * .14, y: sy + 3, r: 19 }; G.auto = { x: W * .82, y: sy - 1, r: 21 }; G.dreun = { x: W * .5, y: sy - 3, r: Math.min(25, W * .062) }; 
     const pr = Math.min(28, W * .066), xs = [.09, .245, .755, .91]; G.pads = ['bouw', 'hak', 'gat', 'mond'].map((k, i) => ({ k, x: W * xs[i], y: yb - 4 + [4, -5, -3, 5][i], r: pr })); G.begin = { x: W * .405, y: yb - 1, r: Math.min(34, W * .079) }; G.stop = { x: W * .597, y: yb - 8, r: Math.min(35, W * .083) };
   } else {
     const rowH = usable * .53, vh = rowH - 34; G.stijl = GENRES.map((k, i) => ({ g: k, x: W * .5 + (i - (GENRES.length - 1) / 2) * Math.min(62, W * .056), y: y0 + 10 + [1, -3, 2, -1][i % 4], r: 14 })); GENRES.forEach(k => cell(k, W * .5, y0 + 30 + vh * .4, Math.min(W * .47, 760), vh * .4)); cell(EIGEN, W * .5, y0 + 30 + vh * .97, Math.min(W * .3, 380), 24);
     const py = y0 + rowH + usable * .235, pR = Math.min(usable * .168, W * .12); G.ring = { x: W * (W < 1200 ? .452 : .43), y: py, r: pR };
     const sx = G.ring.x + pR + 56, gap = Math.min(56, W * .045); G.slid = [0, 1, 2, 3].map(i => ({ x: sx + gap * i, y0: py - pR * .9 + [10, -6, 4, -9][i], y1: py + pR * .85 + [-4, 8, -7, 5][i] }));
     const pr = Math.min(34, usable * .07), px = W < 1200 ? pr * 2.4 + 8 : W * .12; G.pads = ['bouw', 'hak', 'gat', 'mond'].map((k, i) => ({ k, x: px + (i % 2 ? 1 : -1) * pr * 1.4 + [0, 6, 9, -3][i], y: py + (i > 1 ? 1 : -1) * pr * 1.32 + [4, -6, 2, 9][i], r: pr }));
-    G.dreun = { x: W * .838, y: py + usable * .145, r: Math.min(29, usable * .05) }; G.begin = { x: W * .785, y: py - usable * .045 + 6, r: Math.min(46, usable * .1, W * .045) }; G.stop = { x: W * .89, y: py - usable * .045 - 6, r: Math.min(52, usable * .112, W * .05) }; G.again = { x: G.stop.x + G.stop.r * 1.35, y: G.stop.y + G.stop.r * 1.12, r: Math.max(20, G.stop.r * .46) };
+    G.dreun = { x: W * .838, y: py + usable * .145, r: Math.min(29, usable * .05) }; G.begin = { x: W * .785, y: py - usable * .045 + 6, r: Math.min(46, usable * .1, W * .045) }; G.stop = { x: W * .89, y: py - usable * .045 - 6, r: Math.min(52, usable * .112, W * .05) }; G.again = { x: G.stop.x + G.stop.r * 1.35, y: G.stop.y + G.stop.r * 1.12, r: Math.max(20, G.stop.r * .46) }; G.auto = { x: G.begin.x - G.begin.r * 1.15, y: G.begin.y + G.begin.r * 1.75, r: Math.max(22, G.stop.r * .5) };
   }
   place(0, 1);
 }
@@ -1102,7 +1145,9 @@ function drawStop(pt, t) {           // links het begin, rechts het eind; de rin
     const h = q * .52, bx = q * .5; for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { const f = k => Math.sin(k * 1.1 - pt * 4) * q * .16, x = b.x + (i - 2.5) * bx, y = b.y + (j - 2) * h; g.beginPath(); g.moveTo(x, y + f(i)); g.lineTo(x + bx + .5, y + f(i + 1)); g.lineTo(x + bx + .5, y + h + f(i + 1)); g.lineTo(x, y + h + f(i)); g.closePath(); g.fillStyle = (i + j) % 2 ? '#fff' : '#0e051e'; g.fill(); }
   }
   if (state === 'stil' && take) { const p = backPos(); bead(p.x, p.y, p.r * 1.1, C.hot, 4); fillBlob(p.x, p.y, p.r * .3, 2, '#fff'); }
-  const a = G.again, spin = pt * (run ? .25 : .08); g.globalAlpha = dirty() ? 1 : .55; zet('wiel', a.x, a.y, a.r * .85, { rot: -spin * 4, vlak: 2 }); warc(a.x, a.y, a.r * 1.25, spin + .4, spin + 5, 5, '#ffffff', 8); { const [hx, hy] = onArc(a, a.r * 1.25, spin + 5.1, 8), d = spin + 5.1 + Math.PI / 2; g.beginPath(); for (const [o, l] of [[0, .6], [2, .5], [-2, .5]]) g.lineTo(hx + Math.cos(d + o) * a.r * l, hy + Math.sin(d + o) * a.r * l); g.closePath(); g.fillStyle = '#fff'; g.fill(); } g.globalAlpha = 1; g.font = '600 12px ui-rounded, "Segoe UI", system-ui, sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = rgba(DIEP); g.fillStyle = '#fff'; for (const m of ['strokeText', 'fillText']) g[m](run && run.neemt ? 'stop' : 'reload', a.x, a.y + a.r * 1.25 + 14);      // het fietswiel draait terug naar het begin
+  const a = G.again, spin = pt * (run ? .25 : .08); g.globalAlpha = dirty() ? 1 : .55; zet('wiel', a.x, a.y, a.r * .85, { rot: -spin * 4, vlak: 2 }); warc(a.x, a.y, a.r * 1.25, spin + .4, spin + 5, 5, '#ffffff', 8); { const [hx, hy] = onArc(a, a.r * 1.25, spin + 5.1, 8), d = spin + 5.1 + Math.PI / 2; g.beginPath(); for (const [o, l] of [[0, .6], [2, .5], [-2, .5]]) g.lineTo(hx + Math.cos(d + o) * a.r * l, hy + Math.sin(d + o) * a.r * l); g.closePath(); g.fillStyle = '#fff'; g.fill(); } g.globalAlpha = 1; g.font = '600 12px ui-rounded, "Segoe UI", system-ui, sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = rgba(DIEP); g.fillStyle = '#fff'; for (const m of ['strokeText', 'fillText']) g[m](run && run.neemt ? 'stop' : 'reload', a.x, a.y + a.r * 1.25 + 14);
+  { const u = G.auto, aan = !!(run && run.auto), wil = autoWil && !!(run && run.wilTrack), p = aan ? thump : 0; if (aan || wil) glow(u.x, u.y, u.r * (2 + p * .5), C.lemon, wil ? .3 + .25 * Math.sin(pt * 12) : .5); zet('robot', u.x, u.y - p * 4, u.r * (aan ? 1.12 : 1), { rot: Math.sin(pt * (aan ? 3 : .6)) * (aan ? .16 : .05), vlak: aan ? 6 : 2.5 }); for (const m of ['strokeText', 'fillText']) { g.fillStyle = aan ? rgba(C.lemon) : '#fff'; g[m]('auto', u.x, u.y + u.r * 1.1 + 14); } }      // de robot maakt zelf een track
+  // het fietswiel draait terug naar het begin
 }
 const backPos = () => G.tall ? { x: W / 2, y: G.stop.y - G.stop.r * 1.3, r: 11 } : ({ x: G.stop.x + G.stop.r * 1.05, y: G.stop.y - G.stop.r * 1.05, r: 12 });   // de laatste opname
 
@@ -1161,7 +1206,7 @@ function drawCoach(pt) {              // een hand wijst aan wat je kunt doen
 const ptr = new Map(), near = (b, x, y, r) => Math.hypot(x - b.x, y - b.y) < r;
 function hit(x, y) {
   if (state === 'stil' && take && near(backPos(), x, y, 20)) return { k: 'terug' };
-  if (near(G.again, x, y, G.again.r * 1.35)) return { k: 'opnieuw' };
+  if (near(G.again, x, y, G.again.r * 1.35)) return { k: 'opnieuw' }; if (near(G.auto, x, y, Math.max(26, G.auto.r * 1.3))) return { k: 'auto' };
   if (near(G.begin, x, y, G.begin.r * 1.15)) return { k: 'begin' };
   if (near(G.stop, x, y, G.stop.r * 1.15)) return { k: 'stop' };
   if (near(G.dreun, x, y, Math.max(30, G.dreun.r * 1.25))) return { k: 'dreun' };
@@ -1267,13 +1312,14 @@ function up(e) {
   const d = ptr.get(e.pointerId); if (!d) return; ptr.delete(e.pointerId); const gone = e.type === 'pointercancel';
   clearTimeout(d.wacht); if (d.gek) { gekUit(); const b = gone ? null : document.elementFromPoint(e.clientX, e.clientY); if (b && b.closest && b.closest('#afrond')) { afronden(d.s.deel); return; } if (d.mond && d.los) laagWeg('vocal', now(), .03); return; } if (d.k === 'pad') { letGo(d.p); return; }
   if (gone) return; if (d.k === 'leegmond') { if (!d.moved) press('mond'); return; }
-  if (d.k === 'shape' && d.s && d.s.deel && !d.moved) { if (!d.s.on || d.was) deelTik(d.s); return; }      // net als een sample: de eerste tik kiest hem, de volgende zet hem uit
+  if (d.k === 'shape' && d.s && d.s.deel && !d.moved) { if (run && run.auto) run.auto.los.add(d.s.deel); if (!d.s.on || d.was) deelTik(d.s); return; }      // net als een sample: de eerste tik kiest hem, de volgende zet hem uit
   if (d.k === 'shape' && d.s) zelf(d.s);
   if (d.k === 'shape' && !d.moved && run && !run.pauze && aanV(d.s) && !alleen()) { const k = d.s.g === EIGEN ? 'sample' : 'beat'; if (M[k] < .02) { M.doel[k] = 1; return; } }
   if (d.k === 'stap' || d.k === 'teken') do1('stap'); else if (d.k === 'schuif') do1('schuif'); else if (d.k === 'shape' && d.moved) do1('vorm'); else if (d.k === 'stijl') do1('genre');
   if (d.k === 'teken') { if (!d.moved && d.same) setNote(d.s, d.li, null, 0); }      // tik op een noot = weg
   else if (d.k === 'begin' && !d.moved) run ? run.pauze ? verder() : pauze() : begin(eerste());
   else if (d.k === 'stop' && !d.moved) vlag();
+  else if (d.k === 'auto' && !d.moved) autoTik();
   else if (d.k === 'opnieuw' && !d.moved) run && run.neemt ? naarOpzet() : reload();
   else if (d.k === 'terug') { state = 'klaar'; strip = take.strip || strip; $('klaar').hidden = false; }
   else if (d.k === 'shape' && !d.moved && alleen() && !run.pauze && (d.s.type !== 'sample' || d.s.clip)) { const s = d.s, zit = run.stuk.in.has(rol(s)) && aanV(s); if (!zit && !aanV(s)) setOn(s, true); erin(s, !zit); do1('aan'); }
@@ -1323,7 +1369,7 @@ for (const k in deel) kleinBeeld(k);
 fresh = snap(); { const g = anderBegin(); vers(g); mo = { van: g, naar: g, u: 1 }; key = g; T.dir = g; T.bpm = bpm0; versSnap = snap(); } resize(); setInterval(tick, 25); requestAnimationFrame(frame);
 function hoor(s, i = 0) { if (!s.clip) return; wake(); if (!run) openUp(); const q = { ...s, laatst: hoor.n }; if (s.lus && s.lus.buf) Object.assign(q, { clip: { buf: s.lus.buf }, a: 0, b: s.lus.buf.duration, sl: 1 }); speel(q, i.toString(36), now() + .01, clamp(s.edge, 0, 1), { drum: run && run.pauze ? K.out : master.drum }); hoor.n = q.laatst; vis.layer(s).pulse = 1; }      // even luisteren, los van het ritme
 let L1 = null;
-window.LIVE = { K, stilzetten, delen, deelVan, deelTik, gekAan, gekUit, EIGEN, C, clamp, hoor, setOn(s, on, t) { setOn(s, on, t); if (on) erin(s); }, stukKleur, kleurVan, werk, sleutel, resize, wake() { wake(); return recReady; }, padden: shapes.filter(s => s.pad), kies(s) { sel = s; }, getint, deel, raak: (x, y) => hit(...unview(x, y)), sleep(x, y, to) { if (x === null) { sleep = null; return; } const p = unview(x, y); sleep = { x: p[0], y: p[1], to }; }, slaan(s) { vis.layer(s).pulse = 1; }, get stand() { return stand; }, set stand(v) { stand = v; resize(); }, fx, flits, vlieg, get mix() { return run && run.mix; }, get mo() { return mo; }, ex, naarStijl, invallen, mee, rij, get gek() { return gekS; }, get gekte() { return gekte; }, spat, get state() { return state; }, get take() { return take; }, get run() { return run; }, get stil() { return stil(); }, pauze, verder, deck, mengStand, mengZet, mengVloei, M, reload, get plan() { return plan; }, stukHand, stukBeat, stukVanzelf, finish, get stuk() { return run && run.stuk; }, get wil() { return run && (run.wilOutro ? 'outro' : run.wilLaag ? run.wilLaag : run.wilIntro ? run.eerst || 'intro' : null); }, laag(d = 'intro') { if (!run || run.wilOutro || run.wilIntro || run.stuk && !run.stuk.los) return false; run.wilLaag = run.wilLaag === d ? false : d; return true; },
+window.LIVE = { K, autoTik, get autoWil() { return autoWil; }, stilzetten, delen, deelVan, deelTik, gekAan, gekUit, EIGEN, C, clamp, hoor, setOn(s, on, t) { setOn(s, on, t); if (on) erin(s); }, stukKleur, kleurVan, werk, sleutel, resize, wake() { wake(); return recReady; }, padden: shapes.filter(s => s.pad), kies(s) { sel = s; }, getint, deel, raak: (x, y) => hit(...unview(x, y)), sleep(x, y, to) { if (x === null) { sleep = null; return; } const p = unview(x, y); sleep = { x: p[0], y: p[1], to }; }, slaan(s) { vis.layer(s).pulse = 1; }, get stand() { return stand; }, set stand(v) { stand = v; resize(); }, fx, flits, vlieg, get mix() { return run && run.mix; }, get mo() { return mo; }, ex, naarStijl, invallen, mee, rij, get gek() { return gekS; }, get gekte() { return gekte; }, spat, get state() { return state; }, get take() { return take; }, get run() { return run; }, get stil() { return stil(); }, pauze, verder, deck, mengStand, mengZet, mengVloei, M, reload, get plan() { return plan; }, stukHand, stukBeat, stukVanzelf, finish, get stuk() { return run && run.stuk; }, get wil() { return run && (run.wilOutro ? 'outro' : run.wilLaag ? run.wilLaag : run.wilIntro ? run.eerst || 'intro' : null); }, laag(d = 'intro') { if (!run || run.wilOutro || run.wilIntro || run.stuk && !run.stuk.los) return false; run.wilLaag = run.wilLaag === d ? false : d; return true; },
   mondUit() { pads.mond = 0; hush(now()); }, mondTik(aan) { if (aan) press('mond'); else letGo('mond'); }, toon: () => ({ root: grondtoon(DIRS[key]), scale: [...DIRS[key].scale] }), zetVocal(q) { knopStem = q; }, get vocal() { return knopStem; },
   luister(q) { wake(); if (!run) openUp(); if (L1) { L1.g.gain.setTargetAtTime(0, now(), .01); L1 = null; } if (!q) return 0; const r = K.buses(), B = { music: K.out, rev: r.rev, dly: r.dly }, t = now() + .03; if (q.fx) { L1 = zegEigen(q, B, t); return q.buf.duration; } const n = K.ac.createBufferSource(), g = K.ac.createGain(), b = q.lus ? q.lus.buf : q.heel; n.buffer = b; g.gain.value = q.lus ? q.lus.vol : q.vol; n.connect(g); g.connect(K.out); n.start(t); L1 = { g }; return b.duration; }, volgSample, wieLeidt, get leidt() { return leidt; }, get stemmen() { return !!knopStem; }, stemmenWeg() { if (K.ac) hush(now()); knopStem = null; }, get key() { return key; }, get sel() { return sel; }, get rec() { return rec; }, T, shapes, G, pads, genres, level: BOUWER.level, begin, finish, opnemen, vlag, restart, naarOpzet, neerzet, zetNeer, eerste, get opzet() { return opzet; }, get opzetKlaar() { return opzetKlaar(); }, get begint() { return begintMet; }, set begint(v) { begintMet = v; }, dirty, view, foc, links, get coach() { return coach; }, mouthT, now, dreunTap, get dreunOn() { return dreunOn; } };   // om te testen
 })();
