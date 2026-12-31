@@ -115,7 +115,7 @@ async function stop() {
   const c = clipVan(bijsnijden(buf), 'opname'); if (op.naar) op.naar(c); else { const s = leeg(); zetIn(s, c, 0, c.buf.duration); await klaar(s); }
 }
 /* Op een telefoon kan een webpagina geen andere app afluisteren. Daar kies je een schermopname: het geluid wordt uit de video gehaald. */
-const SOORT = /\.(mp3|wav|m4a|aac|ogg|opus|flac|mp4|m4v|mov|webm|3gp)$/i, isGeluid = f => /^(audio|video)\//.test(f.type) || SOORT.test(f.name), viaApp = !(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia), appBron = () => viaApp && $('s-bron').value === 'tab';
+const SOORT = /\.(mp3|wav|m4a|aac|ogg|opus|flac|mp4|m4v|mov|webm|3gp)$/i, isGeluid = f => /^(audio|video)\//.test(f.type) || SOORT.test(f.name), viaApp = !(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) || /Android|iPhone|iPad/i.test(navigator.userAgent), appBron = () => viaApp && $('s-bron').value === 'tab';
 const uitNaam = n => { const m = /_(\d+(?:[.,-]\d+)?)bpm_(\d+)maa?te?n?/i.exec(n); return m ? { bpm: +m[1].replace(/[,-]/, '.'), maten: +m[2] } : null; };
 /* staan tempo en maten in de bestandsnaam, dan hoeft er niets geraden te worden. Een mp3 heeft een paar honderdsten stilte vooraan, die gaan eraf. Geldt één keer: wat je daarna zelf knipt wordt weer gemeten */
 function tipMeting(clip) {
