@@ -676,7 +676,7 @@ function restart() {                 // terug naar een schone machine; wat je al
   }
   const g = anderBegin(); for (const s of shapes) if (s.g === EIGEN) s.wasAan = s.on && !!s.clip; M.beat = M.sample = 1; if (K.ac) { hush(now()); stukWeg(now()); lagenWeg(now()); } gekUit(); mixWeg(); run = null; pending = null; dreunOn = false; strip = []; state = 'stil'; mo = { van: key, naar: g, u: key === g ? 1 : 0 }; for (const k in pads) pads[k] = 0; ptr.clear();
   JSON.parse(fresh || snap()).forEach((o, i) => { if (shapes[i].g === EIGEN) shapes[i].on = false; else Object.assign(shapes[i], o); vis.layer(shapes[i]).pq.length = 0; }); freshTunes(); preview(null); for (const k of DIR_ORDER) genres[k].vol = .7; vers(g); versSnap = snap();
-  mee.melodie = false;
+  mee.melodie = vocOp = false;
   geweest = false; opzet = null; begintMet = 'auto'; if (K.ac) lusUit(now()); T.bpm = bpm0; if (leider()) T.bpm = leider().lus.M.bpm; setRaw(.5); findKey(); if (K.ac) { applyAll(); delays(); flash(now(), .7); }
 }
 function reload() { const door = !!run; restart(); if (door) begin(); }      // speelde het, dan speelt het door met iets nieuws
@@ -761,17 +761,19 @@ let W = 1, H = 1, dpr = 1; const tikscherm = matchMedia('(pointer: coarse)').mat
 const S = { t: 0, r: 0, b: 0, l: 0 }, G = {}, view = { z: 1, x: 0, y: 0 };
 /* De sliert: zeven vaste rollen, plus wat jij erbij haalt. Een sample is gewoon een van de vormen. De melodie is extra:
    klein aan de zijkant, tot je ze aantikt; bij een volgende stijl gaan ze weer opzij als ze uit staan. */
-const ORDE = ['kick', 'klap', 'tik', 'perc', 'knal', 'bas', 'akkoord'], mee = { melodie: false }, extra = s => s.type in mee && !mee[s.type];
-function meeNu() { for (const k in mee) mee[k] = aanV(byId(beeldG(), k)); }
-function rij() { const l = ORDE.map(k => byId(beeldG(), k)); for (const k in mee) if (mee[k]) l.push(byId(beeldG(), k)); shapes.filter(s => s.pad && s.clip).forEach((s, i) => l.splice(Math.min(l.length, 3 + i * 2), 0, s)); if (deck.intro) l.unshift(deelVan.intro); if (deck.vocal) l.splice(l.length >> 1, 0, deelVan.vocal); if (deck.outro) l.push(deelVan.outro); return l; }
+const ORDE = ['kick', 'klap', 'tik', 'perc', 'knal', 'bas', 'akkoord'], mee = { melodie: false }, extra = s => s.deel === 'vocal' ? !vocOp : s.type in mee && !mee[s.type];
+let vocOp = false;                    // het mondje bij de bolletjes is de vocal; tik je het aan, dan komt het op de lijn
+function meeNu() { vocOp = false; for (const k in mee) mee[k] = aanV(byId(beeldG(), k)); }
+function rij() { const l = ORDE.map(k => byId(beeldG(), k)); for (const k in mee) if (mee[k]) l.push(byId(beeldG(), k)); shapes.filter(s => s.pad && s.clip).forEach((s, i) => l.splice(Math.min(l.length, 3 + i * 2), 0, s)); if (deck.intro) l.unshift(deelVan.intro); if (vocOp) l.splice(l.length >> 1, 0, deelVan.vocal); if (deck.outro) l.push(deelVan.outro); return l; }
 function plekken() {                 // waar iedereen naartoe wil, in -1..1 van zijn bel
+  if (!deck.vocal) vocOp = false; else if (deelVan.vocal.on) vocOp = true;
   const l = rij(), n = l.length, P = new Map(), kol = n > 9 ? 4 : 3, rs = Math.ceil(n / kol), br = n > 9 ? .5 : .68, ho = n > 9 ? .82 : .72, zak = n > 9 ? .14 : 0; G.n = n; G.rs = rs; G.kol = kol;
   l.forEach((s, i) => { let a, b; if (G.tall) { const y = i / kol | 0, m = Math.min(kol, n - y * kol), x = (i % kol) - (m - 1) / 2; a = x * br * (y % 2 ? -1 : 1); b = zak - ho + y * 2 * ho / Math.max(1, rs - 1) + (x ? .03 : -.04); } else { a = -.9 + i * 1.8 / (n - 1); b = (i % 2 ? -1 : 1) * (.33 + .05 * Math.sin(i * 2.4)); } P.set(s.pad || s.deel ? s : s.type, [a, b]); });
   return P;
 }
 for (const s of elk) { const q = K.rngFrom('plek' + s.id); s.n = q() * 9; s.hl = 0; }
-const zij = s => s.deel ? [0, 0] : s.pad ? [-.42 + PADS.indexOf(s.pad) * .168, 0] : [s.type === 'melodie' ? -.72 : .72, 0];
-const zicht = s => s.deel ? !!deck[s.deel] : s.g === beeldG() || s.g === EIGEN, mini = () => false;
+const zij = s => s.deel ? [s.deel === 'vocal' ? .72 : 0, 0] : s.pad ? [-.42 + PADS.indexOf(s.pad) * .168, 0] : [s.type === 'melodie' ? -.72 : .72, 0];
+const zicht = s => s.deel ? s.deel === 'vocal' || !!deck[s.deel] : s.g === beeldG() || s.g === EIGEN, mini = () => false;
 function resize() {
   W = innerWidth; H = innerHeight; const c = getComputedStyle($('safe')); S.t = parseFloat(c.paddingTop) || 0; S.r = parseFloat(c.paddingRight) || 0; S.b = Math.max(parseFloat(c.paddingBottom) || 0, $('sampler').offsetHeight + 4); S.l = parseFloat(c.paddingLeft) || 0;
   dpr = Math.min(Math.max(1, devicePixelRatio || 1), STAND[stand].s, Math.sqrt(1.9e6 / (W * H))); if (lens) lens.stand(STAND[stand].n, STAND[stand].g); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); scene.width = cv.width; scene.height = cv.height;
@@ -1216,6 +1218,7 @@ cv.addEventListener('pointerdown', e => {
   else if (h.k === 'toon') { d.a = angle(h.b, x, y); d.v = sel.pitch; }
   else if (h.k === 'tempo') { d.a = angle(h.b, x, y); d.v = bpmPlek(); } else if (h.k === 'raw') { d.a = angle(h.b, x, y); d.v = T.raw; }
   else if (h.k === 'schuif') slide(d, y);
+  else if (h.k === 'shape' && h.s.deel === 'vocal' && !deck.vocal) d.k = 'leegmond';
   else if (h.k === 'shape') { d.size = h.s.size; d.edge = h.s.edge; d.was = sel === h.s; sel = h.s; d.wacht = setTimeout(() => { if (ptr.get(e.pointerId) === d && d.k === 'shape' && !d.moved) { d.gek = true; d.gx = d.x; d.gy = d.y; gekAan(d.s); } }, 330); }
   else if (h.k === 'cell') d.vol = genres[h.g].vol;
   else if (h.k === 'leeg') { const n = performance.now(); empties = [...empties.filter(q => n - q < 1600), n]; if (empties.length >= 5) { empties = []; $('hulp').hidden = false; } }
@@ -1247,7 +1250,7 @@ function naarStijl(g2) { if (run && !run.over && !run.pauze) pending = pending =
 function up(e) {
   const d = ptr.get(e.pointerId); if (!d) return; ptr.delete(e.pointerId); const gone = e.type === 'pointercancel';
   clearTimeout(d.wacht); if (d.gek) { gekUit(); if (d.mond && d.los) laagWeg('vocal', now(), .03); return; } if (d.k === 'pad') { letGo(d.p); return; }
-  if (gone) return;
+  if (gone) return; if (d.k === 'leegmond') { if (!d.moved) press('mond'); return; }
   if (d.k === 'shape' && d.s && d.s.deel && !d.moved) { if (!d.s.on || d.was) deelTik(d.s); return; }      // net als een sample: de eerste tik kiest hem, de volgende zet hem uit
   if (d.k === 'shape' && d.s) zelf(d.s);
   if (d.k === 'shape' && !d.moved && run && !run.pauze && aanV(d.s) && !alleen()) { const k = d.s.g === EIGEN ? 'sample' : 'beat'; if (M[k] < .02) { M.doel[k] = 1; return; } }

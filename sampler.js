@@ -184,7 +184,7 @@ cv.addEventListener('pointermove', e => {
     stuk.style.left = e.clientX + 'px'; stuk.style.top = e.clientY + 'px'; L.sleep(e.clientX, e.clientY, doel(e));
   }
 });
-function doel(e) { if (y0(e)) return null; const h = L.raak(e.clientX, e.clientY); return h.k === 'pad' && h.p === 'mond' ? h : h.k === 'shape' ? h.s.type === 'sample' ? h : { k: 'cell', g: h.s.g } : h.k === 'stap' || h.k === 'cell' ? h : null; }
+function doel(e) { if (y0(e)) return null; const h = L.raak(e.clientX, e.clientY); return h.k === 'pad' && h.p === 'mond' ? h : h.k === 'shape' && h.s.deel === 'vocal' ? { k: 'pad', p: 'mond' } : h.k === 'shape' ? h.s.type === 'sample' ? h : { k: 'cell', g: h.s.g } : h.k === 'stap' || h.k === 'cell' ? h : null; }
 const y0 = e => e.clientY > $('sampler').getBoundingClientRect().top;
 function einde(e) {
   const s = sl; sl = null; L.sleep(null); if (!s) return; const was = stuk; if (stuk) { stuk.remove(); stuk = null; }
