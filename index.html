@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Phygital Beat Studio</title>
+<link rel="icon" href="icoon/icoon-192.png">
+<link rel="apple-touch-icon" href="icoon/icoon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e051e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Beat Studio">
+<link rel="stylesheet" href="live.css">
+<link rel="stylesheet" href="sampler.css">
+<link rel="stylesheet" href="begin.css">
+</head>
+<body>
+<canvas id="cv" aria-label="Live-machine: negen stijlen en je eigen samples"></canvas>
+<div id="safe" aria-hidden="true"></div>
+<div id="klaar" hidden>
+  <audio id="band"></audio>
+  <button id="luister" aria-label="Luister terug"><svg viewBox="0 0 24 24"><path id="luisterP" d="M7 4l13 8-13 8z"/></svg></button>
+  <button id="bewaar" aria-label="Bewaar als mp3">mp3</button>
+  <button id="opnieuw" aria-label="Terug naar je opzet" title="Terug naar je opzet"><svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 0 6.6 4.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M11 1l6 4-6 4z"/></svg></button>
+</div>
+<div id="schuiven" role="group" aria-label="Mengen" hidden><div class="kan" data-s="beat"><div class="schuif" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="Volume beat"><i></i><img src="huid/schranz-akkoord.webp" alt=""></div><span>beat</span><button aria-label="beat in of uit faden">in</button></div><div class="kan" data-s="sample"><div class="schuif" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="Volume sample"><i></i><img src="huid/rood.webp" alt=""></div><span>sample</span><button aria-label="sample in of uit faden">in</button></div><div class="kan" data-s="vocal"><div class="schuif" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="Volume vocal"><i></i><img src="huid/lippen.webp" alt=""></div><span>vocal</span><button aria-label="vocal in of uit faden">in</button></div><div class="kan" data-s="intro"><div class="schuif" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="Volume intro"><i></i><img src="huid/handen.webp" alt=""></div><span>intro</span><button aria-label="intro in of uit faden">in</button></div><div class="kan" data-s="outro"><div class="schuif" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-label="Volume outro"><i></i><img src="huid/ufo.webp" alt=""></div><span>outro</span><button aria-label="outro in of uit faden">in</button></div><button id="meng-dicht" aria-label="Mengpaneel sluiten">×</button></div>
+<section id="sampler" aria-label="Sampler">
+  <div class="links">
+    <button id="s-neem" aria-label="Opnemen" title="Opnemen, nog een keer is stoppen"><i></i></button>
+    <div class="bron">
+      <button id="s-wissel" title="Tik om te wisselen tussen microfoon en tabblad">Microfoon</button><select id="s-bron" hidden><option value="mic">Microfoon / line-in</option><option value="tab">Tabblad of scherm</option></select>
+      <div class="rij"><button id="s-los" hidden title="Bron loskoppelen">Bron los</button><button id="s-stem" hidden title="Eigen stem van de mond halen">Stem los</button><button id="s-laad" title="Een geluidsbestand kan ook naar de pagina gesleept worden">MP3 / WAV</button></div>
+    </div>
+    <input id="s-bestand" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.mov" multiple hidden>
+  </div>
+  <div id="deck" role="group" aria-label="Intro, vocal en outro">
+    <button data-d="intro" aria-label="Intro"><img src="huid/handen.webp" alt=""><span>intro</span></button>
+    <button data-d="vocal" aria-label="Vocal"><img src="huid/lippen.webp" alt=""><span>vocal</span></button>
+    <button data-d="outro" aria-label="Outro"><img src="huid/ufo.webp" alt=""><span>outro</span></button>
+    <button id="s-set" aria-label="Set bewaren of openen"><img src="huid/narcis.webp" alt=""><span>set</span></button>
+    <button id="s-meng" aria-label="Mengpaneel" aria-expanded="false" hidden><img src="huid/klok.webp" alt=""><span>mix</span></button>
+  </div>
+  <div class="golf"><canvas id="s-golf" aria-label="Golfvorm: sleep de randen om in te korten, sleep een stuk omhoog naar een pad of stap"></canvas><p id="s-tekst" role="status"></p><div id="overgang" hidden><canvas id="o-vlak" aria-label="Sleep omhoog om te vervormen, tik om vanzelf over te gaan"></canvas><p id="o-tekst"></p><button id="o-klaar" hidden>Definitief</button><button id="o-meng">mix</button></div></div>
+  <div class="rechts">
+    <button id="s-leid" title="Wie bepaalt het tempo: het sample of de beat">Sample leidt</button>
+    <button id="s-hoor" aria-label="Beluister" title="Beluister"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
+    <div id="s-delen" role="group" aria-label="Verdeel in stukken" title="Verdeel in stukken"><button data-n="1">1</button><button data-n="2">2</button><button data-n="4">4</button><button data-n="8">8</button><button data-n="16">16</button></div>
+    <button id="s-maat" title="Maak het stuk precies één maat lang op dit tempo">1 maat</button>
+  </div>
+</section>
+<div id="start" role="dialog" aria-label="Intro, vocal en outro">
+ <div class="blad">
+  <div class="sets"><input id="set-naam" type="text" maxlength="40" placeholder="Naam van je set" aria-label="Naam van je set"><button id="set-bewaar">Bewaar op apparaat</button><button id="set-open">Set openen</button><input id="set-bestand" type="file" accept=".zip,application/zip" hidden><p id="set-staat" role="status"></p><div id="set-lijst" role="group" aria-label="Eerdere sets in deze browser"></div></div>
+  <div class="plank"><button id="m-laad">Samples inladen</button><button id="m-app" hidden>Zet op je telefoon</button><p id="m-staat" role="status"></p><div id="m-lijst" role="group" aria-label="Mijn samples"></div><input id="m-bestand" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.mov,.zip" multiple hidden></div>
+  <div class="kop"><p>Alles mag leeg blijven. Dan speelt de machine met wat er al in zit, elke keer een ander begin.</p><div id="b-bron" role="group" aria-label="Bron voor opnemen"></div></div>
+  <div class="vakken">
+  <section class="vak" data-d="intro">
+    <header><img src="huid/handen.webp" alt=""><div><h2>Intro</h2><p>Loopt als je begint. Met de schuiven fade je de beat erin en de intro weg.</p></div></header>
+    <canvas aria-label="Golfvorm van de intro: sleep de randen om te knippen"></canvas>
+    <p class="staat" role="status">Leeg</p>
+    <div class="rij"><button class="neem">Opnemen</button><button class="laad">MP3 / WAV</button><button class="hoor" disabled>Luister</button><button class="weg" disabled>Weg</button></div>
+  </section>
+  <section class="vak" data-d="vocal">
+    <header><img src="huid/lippen.webp" alt=""><div><h2>Vocal</h2><p>Zit op de lippen. Tik je hem aan als alles stil is, dan begint hij alleen.</p></div></header>
+    <canvas aria-label="Golfvorm van de vocal: sleep de randen om te knippen"></canvas>
+    <p class="staat" role="status">Leeg</p>
+    <div class="rij"><button class="neem">Opnemen</button><button class="laad">MP3 / WAV</button><button class="hoor" disabled>Luister</button><button class="weg" disabled>Weg</button></div>
+    <div class="fx"><div class="rij keus"><button data-k="lekker">Lekker</button><button data-k="hard">Hard</button><button data-k="kaal">Kaal</button></div>
+      <label>Op de tel<input type="range" data-f="tel" min="0" max="1" step="0.01"><output></output></label>
+      <label>Autotune<input type="range" data-f="tune" min="0" max="1" step="0.01"><output></output></label>
+      <label>Toonhoogte<input type="range" data-f="toon" min="-12" max="12" step="1"><output></output></label>
+      <label>Ruw<input type="range" data-f="ruw" min="0" max="1" step="0.01"><output></output></label>
+      <label>Echo<input type="range" data-f="echo" min="0" max="1" step="0.01"><output></output></label>
+      <label>Galm<input type="range" data-f="galm" min="0" max="1" step="0.01"><output></output></label>
+      <p class="kopje">Na de laatste klank</p><div class="rij"><button data-eind="herhaal">Herhalen</button><button data-eind="hou">Vasthouden</button><button data-eind="stop">Stoppen</button></div>
+      <label>Hoeveel<input id="eind-n" type="range" min="1" max="8" step="1" aria-label="Hoeveel klanken van het eind worden herhaald"><output id="eind-t"></output></label>
+    </div>
+  </section>
+  <section class="vak" data-d="outro">
+    <header><img src="huid/ufo.webp" alt=""><div><h2>Outro</h2><p>Komt erin bij de finish en loopt tot jij hem definitief wegfadet.</p></div></header>
+    <canvas aria-label="Golfvorm van de outro: sleep de randen om te knippen"></canvas>
+    <p class="staat" role="status">Leeg</p>
+    <div class="rij"><button class="neem">Opnemen</button><button class="laad">MP3 / WAV</button><button class="hoor" disabled>Luister</button><button class="weg" disabled>Weg</button></div>
+  </section>
+  </div>
+  <div class="onder">
+  <div class="begint" role="group" aria-label="Waar begint de track mee"><span>De track begint met</span><button data-begint="intro">Intro</button><button data-begint="vocal">Vocal</button><button data-begint="beat">Beat</button></div>
+  <button id="naarbeat"><img src="huid/schranz-akkoord.webp" alt="">Naar de beat</button>
+  </div>
+  <input id="b-bestand" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.mov" hidden>
+ </div>
+</div>
+<div id="hulp" hidden><div class="in">
+<h4>Eigen geluid</h4><ul>
+<li>Onder set staat Samples inladen. Kies er zoveel je wilt. Ze blijven op dit apparaat staan, ook als je de studio sluit. Tik er een aan en zet hem in de beat, of als intro, vocal of outro. Staat het tempo in de bestandsnaam, zoals bij de sample maker, dan loopt hij precies gelijk.</li>
+<li>Kies een bron, druk op de rode knop, en nog een keer om te stoppen. Het fragment wordt bijgesneden, op tempo gebracht en komt als vorm in de sliert. Staan er nog geen drums aan, dan vallen hihat, kick, klap en bas vanzelf in, in de toonsoort van je sample. Wat je niet wilt, zet je zelf uit.</li>
+<li>Op je telefoon: maak een schermopname met geluid in de app, kies hier App en dan die opname. Sommige apps, zoals Spotify, geven dan stilte.</li>
+<li>Sleep de randen van de golfvorm om in te korten. Scrollen zoomt in. De smalle balk eronder verschuift het hele stuk.</li>
+<li>1, 2, 4, 8 of 16 verdeelt het in stukken over de maat. Tik op een stuk: dat komt op de volgende stap die je aantikt.</li>
+<li>Sleep de golfvorm op de sliert: het sample wordt in de beat gemixt, gelijk in tempo en op de tel. In de ring zet je stappen ervan uit. Een cijfer aantikken haalt het weer uit de mix.</li>
+<li>Sample leidt: de beat gaat op het tempo van je sample lopen. Beat leidt: het sample rekt mee met de beat, de toonhoogte blijft gelijk.</li>
+<li>Sleep iets wat je hebt ingesproken op de lippen of op de stem in de sliert: die zegt dan jouw tekst. Aan de narcis zie je dat het jouw stem is.</li>
+<li>Sleep een stuk naar een puntje op de ring: dan klinkt het alleen op die stap.</li></ul>
+<h4>Intro, vocal en outro</h4><ul>
+<li>Tik op een leeg plaatje naast de golfvorm: dan open je de startpagina. Tik op een gevuld plaatje: dan komt het erin, nog een tik en het gaat weer weg. De vocal kun je ook op elke mond slepen.</li>
+<li>Sleep de intro of outro op de sliert terwijl de beat loopt: hij speelt er op de volgende maat tussendoor, zo vaak je wilt. De track gaat gewoon door. Sleep je hem op een stip eronder, dan wordt het een vorm die blijft.</li>
+<li>Beat, sample, vocal, intro en outro hebben elk een eigen schuif. Omhoog is erin, omlaag is eruit. Met de knop eronder gaat het vanzelf in twee maten. Op een smal scherm open je de schuiven met mix. Wat je erin mixt begint op de volgende maat en blijft lopen tot jij hem weghaalt.</li>
+<li>Loopt de intro of outro, sleep dan omhoog in de golfvorm om hem te vervormen.</li>
+<li>Met een outro is de finishvlag eerst het begin van de outro. Nog een keer, of Definitief, sluit de track af.</li></ul>
+<h4>Eerst een opzet, dan de track</h4><ul>
+<li>Het ei laat je opzet lopen en pauzeert (ook met spatie). Er wordt niets opgenomen, dus zet alles rustig neer.</li>
+<li>Staat het? Tik op track opnemen (of druk O). Je hoort vier tellen, dan begint de track: met de intro, de vocal of meteen de beat.</li>
+<li>Tijdens het opnemen kun je alles live aanpassen. De finishvlag maakt er een mp3 van. Daarna staat je opzet weer precies zoals ervoor.</li>
+<li>Tik je de vocal aan als alles stil is, dan begint hij alleen. Het laatste stukje blijft hangen. Tik intussen kick, bas of hihat aan om ze erin te gooien en schuif de vocal weg.</li></ul>
+<h4>Bewaren</h4><ul>
+<li>Onder set bewaar je alles in één zip: opnames als wav, plus je ritmes en knoppen. Openen kan daar ook, of sleep de zip op de pagina.</li></ul>
+<h4>De machine</h4><ul>
+<li>Je begint met één klank. Om de vier maten komt er vanzelf een laag bij, bij snelle stijlen om de acht. Tik je iets zelf aan, dan is het er meteen. Een track bouwt net zo op, met wat er in je opzet staat.</li>
+<li>Reload geeft je een ander begin: andere stijl, andere ritmes, andere volgorde. Je samples, intro, vocal en outro blijven bewaard.</li>
+<li>Tik op een vorm: aan. Speelt hij al, dan kiest de eerste tik hem en zet de tweede hem uit. Omhoog slepen is harder, opzij is ruwer.</li>
+<li>De twee kleine vormpjes onder de sliert zijn extra: links een melodie, rechts een gemaakte stem. Ze gaan nooit vanzelf aan. Tik ze aan en ze komen in de sliert.</li>
+<li>Van stijl wisselen: veeg opzij over een lege plek, tik op een van de negen vormpjes bovenin of druk 1 tot 9. De machine mixt in vier maten naar de nieuwe stijl. Wat aanstond gaat mee.</li>
+<li>Houd een vorm vast: hij gaat ratelen op de maat. Omhoog is sneller, opzij is hoger of lager. Loslaten en alles is weer rustig.</li>
+<li>De knoppen eronder houd je ook vast: opbouw, hakken, gat en mond. Hoe langer, hoe gekker.</li>
+<li>De ring is het ritme van de gekozen vorm: zestien stappen. Aan het witte knopje draaien is toonhoogte.</li></ul>
+</div></div>
+<script src="werk.js"></script>
+<script src="deel.js"></script>
+<script src="bouwer.js"></script>
+<script src="genres.js"></script>
+<script src="lens.js"></script>
+<script src="stem.js"></script>
+<script src="vorm.js"></script>
+<script src="live.js"></script>
+<script src="sampler.js"></script>
+<script src="begin.js"></script>
+<script src="set.js"></script>
+<script src="plank.js"></script>
+</body>
+</html>

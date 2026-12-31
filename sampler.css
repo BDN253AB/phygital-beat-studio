@@ -1,0 +1,46 @@
+#sampler { position: fixed; z-index: 2; left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); height: 96px; display: flex; gap: 14px; align-items: center; color: #fff; font: 600 13px/1.2 ui-rounded, "Segoe UI", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+#sampler button, #sampler select { font: inherit; color: #fff; background: #1a0a2e; border: 2px solid #6d4a8f; border-radius: 15px 12px 17px 11px; min-height: 32px; padding: 0 11px; cursor: pointer; }
+#sampler button:hover, #sampler select:hover { border-color: #fff; }
+#sampler button:focus-visible, #sampler select:focus-visible { outline: 3px solid #ffee00; outline-offset: 2px; }
+#sampler button:disabled { opacity: .4; cursor: default; }
+#sampler .links, #sampler .rechts, #sampler .rij { display: flex; align-items: center; gap: 8px; }
+#sampler .bron { display: grid; gap: 7px; } #sampler select { width: 196px; }
+#sampler #s-neem { width: 74px; height: 74px; padding: 0; display: grid; place-items: center; border-radius: 47% 53% 58% 42% / 55% 44% 56% 45%; border: 3px solid #ff0050; background: #12041f; }
+#s-neem i { width: 34px; height: 34px; background: #ff0050; border-radius: 54% 46% 44% 56% / 47% 55% 45% 53%; }
+#sampler #s-neem.aan { background: #ff0050; border-color: #ffee00; } #s-neem.aan i { background: #ffee00; border-radius: 6px 8px 5px 9px; width: 26px; height: 26px; }
+#sampler .golf { position: relative; flex: 1; min-width: 0; height: 92px; }
+#s-golf { width: 100%; height: 100%; display: block; touch-action: none; border-radius: 26px 20px 30px 18px; background: #0d0418; }
+#s-tekst { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; text-align: center; padding: 0 24px; pointer-events: none; font-weight: 500; text-shadow: 0 0 8px #0d0418, 0 0 8px #0d0418; }
+#s-hoor svg { width: 16px; height: 16px; fill: currentColor; display: block; } #sampler #s-hoor { width: 44px; height: 44px; padding: 0 0 0 13px; }
+#s-delen { display: flex; } #sampler #s-delen button { min-width: 32px; padding: 0 7px; border-radius: 0; margin-left: -2px; } #sampler #s-delen button:first-child { border-radius: 15px 0 0 12px; } #sampler #s-delen button:last-child { border-radius: 0 12px 15px 0; }
+#sampler #s-delen button.aan { background: #ff6a00; border-color: #ffee00; color: #12041f; position: relative; }
+.sleepstuk { position: fixed; z-index: 5; pointer-events: none; width: 74px; height: 38px; margin: -19px 0 0 -37px; border-radius: 20px 14px 22px 12px; border: 2px solid #fff; }
+body.bestand::after { content: ''; position: fixed; inset: 8px; z-index: 6; border: 5px dashed #ffee00; border-radius: 40px 30px 46px 26px; pointer-events: none; }
+#klaar { z-index: 3; } #hulp { z-index: 4; }
+@media (max-width: 1080px) { #sampler #s-maat { display: none; } #sampler select { width: 158px; } }
+@media (max-width: 860px) { #sampler { height: 168px; flex-wrap: wrap; gap: 6px 10px; justify-content: space-between; } #sampler .golf { order: 3; flex: 1 0 100%; height: 84px; } #sampler #s-neem { width: 60px; height: 60px; } #sampler .rechts { flex-direction: column; gap: 5px; } #sampler #s-hoor { height: 32px; } #sampler select { width: 142px; } #sampler #s-delen button { min-width: 27px; padding: 0 4px; } #sampler .rij button { padding: 0 8px; } }
+
+/* v1: knoppen van eigen materiaal */
+#sampler button, #sampler select { border-color: #0000; background: #2b1547; }
+#sampler button:hover, #sampler select:hover { background: #40235f; }
+#sampler select option { background: #1a0a2e; }
+#sampler #s-laad, #sampler #s-hoor { background: #2b1547; }
+#sampler #s-maat { background: #2b1547; }
+#sampler #s-neem { width: 84px; height: 80px; border: 0; border-radius: 0; background: url(huid/rood.webp) center / contain no-repeat; } #sampler #s-neem:hover { filter: brightness(1.2); }
+#s-neem i { width: 26px; height: 26px; background: #fff; border-radius: 54% 46% 44% 56% / 47% 55% 45% 53%; }
+#sampler #s-neem.aan { background: url(huid/rood.webp) center / contain no-repeat; animation: klop .5s ease-in-out infinite alternate; } #s-neem.aan i { background: #fff; border-radius: 6px 8px 5px 9px; } @keyframes klop { to { transform: scale(1.1); } }
+#sampler #s-delen button.aan { background: url(huid/schijf.webp) center / 240%; color: #12041f; border-color: #fff; }
+#s-golf { background: #150727; }
+.sleepstuk { width: 46px; height: 46px; margin: -23px 0 0 -23px; border: 0; background: center / contain no-repeat; }
+#klaar button { background: #2b1547; } #klaar #bewaar { background: url(huid/rood.webp) center / contain no-repeat; border-color: #0000; box-shadow: none; text-shadow: 0 1px 6px #5a0010; animation: none; border-radius: 0; }
+@media (prefers-reduced-motion: reduce) { #sampler #s-neem.aan { animation: none; } }
+@media (max-width: 860px) { #sampler #s-neem { width: 64px; height: 62px; } }
+#sampler #s-leid { min-width: 104px; background: #2b1547; }
+@media (max-width: 1280px) { #sampler .rechts { flex-wrap: wrap; justify-content: flex-end; max-width: 300px; } }
+@media (max-width: 860px) { #sampler { column-gap: 4px; } #sampler .rechts { flex-direction: row; gap: 4px; width: 132px; max-width: 132px; } #sampler #s-leid { height: 32px; min-width: 0; width: 90px; padding: 0 4px; font-size: 12px; } #sampler #s-hoor { width: 38px; min-width: 0; padding: 0; } #sampler select { width: 128px; } #sampler .links { gap: 6px; } #sampler .rij { gap: 5px; } #sampler .rij button { padding: 0 6px; font-size: 12px; white-space: nowrap; } #sampler #s-stem { position: absolute; left: 164px; bottom: 106px; z-index: 2; } }
+#s-tekst:not(:empty) { text-shadow: 0 0 3px #0b0216, 0 0 6px #0b0216, 0 0 10px #0b0216, 0 1px 14px #0b0216; }
+
+/* v2: vlak en rustig */
+#sampler, #start { text-shadow: none; }
+
+#sampler #s-neem { position: relative; } #s-neem::after { content: 'sample'; position: absolute; left: 0; right: 0; bottom: 7px; text-align: center; font-size: 11px; text-shadow: 0 1px 3px #5a0010; } #s-neem.aan::after { content: 'stop'; } #s-neem i { margin-bottom: 10px; }

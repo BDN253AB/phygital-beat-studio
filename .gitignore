@@ -1,0 +1,6 @@
+# bronbeelden en gereedschap: niet nodig om te spelen
+werk/
+vorm/
+gereedschap/
+deel/*
+!deel/grond-*.webp
