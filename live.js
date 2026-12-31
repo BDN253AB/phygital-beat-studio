@@ -12,7 +12,7 @@ const TAU = Math.PI * 2, $ = id => document.getElementById(id);
 const EIGEN = 'eigen', DIR_ORDER = [...GENRES, EIGEN];      // de bel met eigen samples hangt midden in de sliert
 
 /* ================= 0. eigen werk: beeld en kleur ================= */
-const werk = {}, sleutel = s => s.g + '-' + (s.pad || s.type), MOND = { downtempo: 'keel', reggaeton: 'lippen', groove: 'lippen', bounce: 'keel', schranz: 'robot', drill: 'ufo', hardstyle: 'keel', breakcore: 'lippen', terror: 'robot' };
+const werk = {}, sleutel = s => s.g + '-' + (s.pad || s.type);
 const licht = c => { const m = Math.max(...c); return m < 125 ? c.map(x => Math.round(x * 125 / Math.max(m, 1))) : c; }, bont = f => f.reduce((a, b) => Math.max(...b) - Math.min(...b) > (Math.max(...a) - Math.min(...a)) * 1.6 ? b : a);      // heel donkere kleuren iets op, anders vallen ze weg
 for (const k in WERK) { const q = VORM.werk[k]; q.k = licht(q.k); for (const v of q.v) v.k = licht(v.k); werk[k] = { naam: WERK[k].naam, v: q, fel: [bont([q.k, ...q.v.map(v => v.k)]), q.k, ...q.v.map(v => v.k)] }; }
 /* de huid: het materiaal van het werk zelf (glans, nerf, licht), teruggebracht tot de kleuren van de vorm. Gemaakt door gereedschap/abstraheer.py */
@@ -54,14 +54,14 @@ function bol(x, y, r, css) { if (r <= 0) return; g.fillStyle = Array.isArray(css
 DIRS[EIGEN] = { ...DIRS.downtempo, pat: {} };
 STYLE[EIGEN] = { ...STYLE.drill, rims: [C.orange, C.pink, C.lemon, C.cyan], glow: C.orange, bolt: C.orange, neb: [C.orange, C.pink, C.cyan], col: { ...STYLE.drill.col, sample: C.orange } };
 { const i = { downtempo: 0, reggaeton: 0, groove: 0, bounce: 0, schranz: 3, drill: 1, hardstyle: 0, breakcore: 0, terror: 0, eigen: 0 }; for (const k in i) STYLE[k] = { ...STYLE[k], glow: VORM.palet[k][i[k]], neb: VORM.palet[k], rims: VORM.palet[k], col: { ...STYLE[k].col } }; }
-const kleurVan = s => s.type === 'sample' ? werk[sleutel(s)].fel[0] : STYLE[s.g].col[s.type];
+const kleurVan = s => s.deel ? DEELKLEUR[s.deel] : s.type === 'sample' ? werk[sleutel(s)].fel[0] : STYLE[s.g].col[s.type];
 
 /* ================= 1. toestand ================= */
-const ROLES = ['kick', 'knal', 'bas', 'tik', 'klap', 'perc', 'akkoord', 'melodie', 'stem'];
-const SOLO = { bas: 1, stem: 1 }, KICKS = { kick: 1, knal: 1 };               // één bas en één stem tegelijk; van de kicks mogen er drie samen
+const ROLES = ['kick', 'knal', 'bas', 'tik', 'klap', 'perc', 'akkoord', 'melodie'];
+const SOLO = { bas: 1 }, KICKS = { kick: 1, knal: 1 };               // één bas tegelijk; van de kicks mogen er drie samen
 const DRUMS = { kick: 1, knal: 1, bas: 1, tik: 1, klap: 1, perc: 1 };
 const PADS = ['pad1', 'pad2', 'pad3', 'pad4', 'pad5', 'pad6'];
-const START = { kick: .62, knal: .5, bas: .62, tik: .5, klap: .55, perc: .5, akkoord: .5, melodie: .5, stem: .6 };
+const START = { kick: .62, knal: .5, bas: .62, tik: .5, klap: .55, perc: .5, akkoord: .5, melodie: .5 };
 const INTRO = { downtempo: ['perc', 'akkoord'], reggaeton: ['tik', 'akkoord'], groove: ['tik', 'perc'], bounce: ['bas', 'tik'], schranz: ['tik', 'perc'], drill: ['akkoord', 'tik'], hardstyle: ['kick', 'bas'], breakcore: ['perc', 'tik'], terror: ['kick', 'perc'] };   // zo klein begint een jam; de rest zet je zelf aan
 const BPMS = [90, 95, 100, 105, 120, 125, 130, 140, 142, 145, 150, 155, 160, 165, 170, 175, 180, 190, 200, 210];
 const bpmPlek = () => { const b = T.bpm; if (b <= BPMS[0]) return 0; for (let i = 1; i < BPMS.length; i++) if (b <= BPMS[i]) return i - (BPMS[i] - b) / (BPMS[i] - BPMS[i - 1]); return BPMS.length - 1; };      // een sample kan ook 97,3 opgeven
@@ -93,7 +93,7 @@ genres[EIGEN] = { vol: .7, cell: { id: 'live-' + EIGEN } };
 for (const g of GENRES) {
   genres[g] = { vol: .7, cell: { id: 'live-' + g } };
   for (const type of ROLES) shapes.push({ id: 'live-' + g + '-' + type, g, type, size: START[type], edge: .35, pitch: 0, seed: null, vr: 0, on: false,
-    pat: type === 'stem' ? Array(16).fill('x') : DIRS[g].pat[type] ? DIRS[g].pat[type][1].split('') : DIRS[g].mel[1].split(''), filt: .5, room: 0 });
+    pat: DIRS[g].pat[type] ? DIRS[g].pat[type][1].split('') : DIRS[g].mel[1].split(''), filt: .5, room: 0 });
 }
 // een pad: clip = het geluid, a en b = begin en eind in seconden, sl = in hoeveel stukken, kies = welk stuk een nieuwe stap krijgt
 for (const pad of PADS) shapes.push({ id: 'live-eigen-' + pad, g: EIGEN, type: 'sample', pad, size: .55, edge: .35, pitch: 0, seed: null, vr: 0, on: false, pat: Array(16).fill('.'), filt: .5, room: 0, clip: null, a: 0, b: 0, sl: 1, kies: 0, auto: true });
@@ -109,6 +109,11 @@ const TUNES = {
   terror: ['0---3-1-0---6-4-', '0-0-0-1-0-0-3-1-', '4-----3-0-------', '0.0.0.0.1.1.3.3.', '0-------1---3---', '6-4-3-1-0---0---'],
   drill: ['4-....2-....0---', '....0-1-2---....', '7-..6-..4---....', '0-....4-3-......', '2---1---0---....', '..4-..4-5---2-..'],
 };
+/* intro, vocal en outro als vormen op de lijn. Ze staan niet tussen de shapes: het geluid blijft van het mengpaneel (M.lagen en run.stuk), dit zijn de knoppen eraan.
+   Tik = loopt of loopt niet, vasthouden = stotteren, en de ring en de vier schuiven werken erop zoals bij elke andere vorm. */
+const DEELBEELD = { intro: 'handen', vocal: 'lippen', outro: 'ufo' }, DEELKLEUR = { intro: [255, 47, 142], vocal: [255, 74, 42], outro: [143, 107, 255] };
+const delen = Object.keys(DEELBEELD).map(k => ({ id: 'live-deel-' + k, g: EIGEN, type: 'deel', deel: k, size: .6, edge: .35, pitch: 0, filt: .5, room: 0, seed: null, vr: 0, pat: Array(16).fill('x'), get on() { return !!M.lagen[k] || mengStand(k) > .01; }, set on(v) {} })), deelVan = Object.fromEntries(delen.map(s => [s.deel, s])), elk = [...shapes, ...delen];
+TYPES.deel = { ...TYPES.kick, gain: 1 };
 const note = c => c !== '.' && c !== '-', topOf = s => Math.min(9, DIRS[s.g].scale.length * 2 - 1);
 function freshTunes() { for (const s of shapes) if (s.type === 'melodie') { s.tune = Math.random() * 6 | 0; s.pat = [...TUNES[s.g][s.tune]]; s.eigen = false; s.mijn = null; } }   // elke keer een ander begin
 freshTunes();
@@ -171,32 +176,82 @@ function laagWeg(k, t = now(), tau = .03) { const l = M.lagen[k]; if (!l) return
 const lagenWeg = (t, tau) => { for (const k in M.lagen) laagWeg(k, t, tau); M.doel = {}; };
 function lagenStap(abs, t, sd) {       // elke laag begint op de één en blijft gelijk lopen; een gesproken laag begint op hele maten opnieuw
   for (const k in M.lagen) {
-    const l = M.lagen[k], q = deck[k]; if (!q) { laagWeg(k, t); continue; } const L = q.lus, start = () => { l.S = { soort: k, q, los: true, abs, fade: 1 - l.stand, vorm: 0, beat: 1, auto: 0, in: null, stappen: L ? L.stappen : Math.max(16, Math.ceil(q.heel.duration / (sd * 16) - .06) * 16) }; stukBron(l.S, t, 0); };
-    if (!l.S) { if (abs % 16 === 0) start(); continue; } const S = l.S, n = abs - S.abs;
+    const l = M.lagen[k], q = deck[k], vast = gekS && gekS.s === deelVan[k]; if (!q) { laagWeg(k, t); continue; } const L = q.lus, start = () => { l.S = { soort: k, q, los: true, abs: abs - abs % 16, fade: 1 - l.stand, vorm: 0, beat: 1, auto: 0, in: null }; stukBron(l.S, t, L ? abs % 16 / L.stappen * L.buf.duration : vast && gekS.vanaf || 0); poortStap(l.S, abs, t); };
+    if (L && !L.buf) continue; if (!l.S) { if (abs % 16 === 0 || vast) start(); if (vast) houStap(l.S, abs, t, sd); continue; } const S = l.S, n = abs - S.abs; if (!L) toonWissel(S, t); poortStap(S, abs, t); if (houStap(S, abs, t, sd)) continue;
     if (L) { const pos = ((n % L.stappen) + L.stappen) % L.stappen, r = L.buf.duration / (L.stappen * sd); if (!S.n || S.q !== q || S.buf !== L.buf || Math.abs(r - S.rate) > 1e-6) { stukStop(S, t, .003); S.q = q; stukBron(S, t, pos / L.stappen * L.buf.duration); } }
-    else if (n > 0 && n % S.stappen === 0) { stukStop(S, t, .006); start(); }
+    else if (n > 0 && abs % 16 === 0 && t >= S.eind - sd) { stukStop(S, t, .006); start(); }
+    if (abs % 4 === 0 && l.stand > .05 && note(deelVan[k].pat[abs % 16])) beat(deelVan[k], t, .7);
     if (k === 'vocal' && abs % 4 === 0 && l.stand > .1 && t < (S.eind || Infinity)) mouthT.push(t);
   }
 }
 /* intro en outro. run.stuk = wat er loopt; fade 0..1 (1 = weg), vorm 0..1 (vervormd). De beat onder de intro heeft een eigen schuif: beat 0..1 */
 const beatVol = () => { if (!run) return 1; if (run.wilIntro === true) return 0; const S = run.stuk; return !S || S.los ? 1 : S.soort !== 'outro' ? Math.sin(S.beat * Math.PI / 2) : S.beat; };
 /* Zolang intro of vocal nog alleen loopt, gooi je er losse klanken in door ze aan te tikken; de schuif brengt de rest. S.in = wat er al in zit */
-const rol = s => s.g === EIGEN ? s.id : s.type, alleen = () => { const S = run && run.stuk; return !!(S && S.in && !S.los && S.beat < .985); }, volVan = s => { const S = run && run.stuk; return (S && S.in && S.in.has(rol(s)) ? 1 : beatVol()) * (s.g === EIGEN ? M.sample : M.beat); }, hoorbaar = () => beatVol() * M.beat > .01 || !!(run && run.stuk && run.stuk.in && run.stuk.in.size);
+const rol = s => s.g === EIGEN ? s.id : s.type, alleen = () => { const S = run && run.stuk; return !!(S && S.in && !S.los && S.beat < .985); }, volVan = s => { if (s.deel) return 1; const S = run && run.stuk; return (S && S.in && S.in.has(rol(s)) ? 1 : beatVol()) * (s.g === EIGEN ? M.sample : M.beat); }, hoorbaar = () => beatVol() * M.beat > .01 || !!(run && run.stuk && run.stuk.in && run.stuk.in.size);
 function erin(s, aan = true) { if (!alleen()) return; aan ? run.stuk.in.add(rol(s)) : run.stuk.in.delete(rol(s)); for (const o of shapes) if (rol(o) === rol(s)) apply(o); }
 let vormCurve = null;
 function stukBron(S, t, off) {
-  const ac = K.ac, q = S.q, L = q.lus, n = ac.createBufferSource(), droog = ac.createGain(), nat = ac.createGain(), w = ac.createWaveShaper(), hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain(), rv = ac.createGain(), dl = ac.createGain(), inn = ac.createGain();
+  const ac = K.ac, q = S.q, L = q.lus, n = ac.createBufferSource(), droog = ac.createGain(), nat = ac.createGain(), w = ac.createWaveShaper(), hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain(), rv = ac.createGain(), dl = ac.createGain(), inn = ac.createGain(), tf = ac.createBiquadFilter(), poort = ac.createGain(), bg = ac.createGain();
   w.curve = vormCurve = vormCurve || (() => { const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; c[i] = Math.round(Math.tanh(x * 9) * 7) / 7 * .6; } return c; })(); hp.type = 'highpass'; lp.type = 'lowpass';
-  S.buf = L ? L.buf : q.heel; S.vol = L ? L.vol : q.vol; n.buffer = S.buf; n.loop = !!L || S.soort === 'outro' && !S.los; S.rate = L ? S.buf.duration / (L.stappen * 15 / T.bpm) : 1; n.playbackRate.value = S.rate;
-  n.connect(inn); inn.connect(droog); inn.connect(w); w.connect(nat); droog.connect(hp); nat.connect(hp); hp.connect(lp); lp.connect(g); g.connect(master.drum); g.connect(rv); rv.connect(master.rev); g.connect(dl); dl.connect(master.dly); g.gain.value = 0; hp.frequency.value = 20; lp.frequency.value = 20000; nat.gain.value = rv.gain.value = dl.gain.value = 0;
-  off = Math.min(off, S.buf.duration - .001); S.van = t - off; S.staarten = []; S.hou = null; Object.assign(S, { n, inn, g, droog, nat, hp, lp, rv, dl }); n.start(t, off); stukZet(S, t, S.soort === 'outro' && !S.liep ? .12 : .003); S.liep = true; if (!n.loop) S.eind = t + (S.buf.duration - off);
+  S.toon = L ? 0 : q.hoog ? q.hToon : 0; S.buf = L ? L.buf : q.hoog || q.heel; S.vol = L ? L.vol : q.vol; n.buffer = S.buf; n.loop = !!L || S.soort === 'outro' && !S.los; S.rate = L ? S.buf.duration / (L.stappen * 15 / T.bpm) : Math.pow(2, S.toon / 12); n.playbackRate.value = S.rate;
+  n.connect(bg); bg.connect(inn); inn.connect(droog); inn.connect(w); w.connect(nat); droog.connect(hp); nat.connect(hp); hp.connect(lp); lp.connect(tf); tf.connect(poort); poort.connect(g); tf.Q.value = 1.1; g.connect(master.drum); g.connect(rv); rv.connect(master.rev); g.connect(dl); dl.connect(master.dly); g.gain.value = 0; hp.frequency.value = 20; lp.frequency.value = 20000; nat.gain.value = rv.gain.value = dl.gain.value = 0;
+  off = Math.min(off, S.buf.duration - .001); S.van = t - off / S.rate; S.staarten = []; S.hou = null; Object.assign(S, { n, inn, g, droog, nat, hp, lp, rv, dl, tf, poort, bg }); n.start(t, off); stukZet(S, t, S.soort === 'outro' && !S.liep ? .12 : .003); S.liep = true; if (!n.loop) S.eind = t + (S.buf.duration - off) / S.rate;
 }
 function stukZet(S, t = now(), tau = .025) {
-  if (!S.n) return; const v = S.vorm, fx = S.q.fx || { ruw: 0, echo: 0, galm: 0 }, zet = (p, x) => { p.cancelScheduledValues(t); p.setTargetAtTime(x, t, tau); };
-  zet(S.g.gain, S.fade > .985 ? 0 : S.vol * Math.cos(S.fade * Math.PI / 2)); zet(S.droog.gain, 1 - v * .85 - fx.ruw * .4); zet(S.nat.gain, v * .8 + fx.ruw * .4 * (1 - v)); zet(S.rv.gain, v * .8 + S.fade * .25 + fx.galm * .8); zet(S.dl.gain, v * .6 + fx.echo * .7 + (S.soort === 'vocal' ? S.fade * .5 : 0));
+  if (!S.n) return; const v = S.vorm, fx = S.q.fx || { ruw: 0, echo: 0, galm: 0 }, D = deelVan[S.soort], ruw = Math.max(0, D.edge - .45) * 1.4, zet = (p, x) => { p.cancelScheduledValues(t); p.setTargetAtTime(x, t, tau); };
+  zet(S.g.gain, S.fade > .985 ? 0 : S.vol * Math.min(1.8, Math.pow(D.size / .6, 1.35)) * Math.cos(S.fade * Math.PI / 2)); zet(S.droog.gain, Math.max(0, 1 - v * .85 - fx.ruw * .4 - ruw * .8)); zet(S.nat.gain, v * .8 + fx.ruw * .4 * (1 - v) + ruw * .7);
+  S.tf.type = D.filt <= .5 ? 'lowpass' : 'highpass'; zet(S.tf.frequency, D.filt <= .5 ? 160 * Math.pow(125, D.filt * 2) : 20 * Math.pow(200, (D.filt - .5) * 2)); zet(S.rv.gain, v * .8 + S.fade * .25 + fx.galm * .8 + D.room * .9); zet(S.dl.gain, v * .6 + fx.echo * .7 + D.room * .5 + (S.soort === 'vocal' ? S.fade * .5 : 0));
   if (S.soort === 'outro') { zet(S.lp.frequency, 20000 * Math.pow(.05, v)); zet(S.n.playbackRate, S.rate * (1 - .6 * v)); } else zet(S.hp.frequency, (S.los ? 150 : 20) * Math.pow(S.los ? 7 : 45, v));      // de outro zakt weg als een band die stopt, de intro wordt dun
 }
 function stukStop(S, t, tau = .02) { if (!S || !S.n) return; S.g.gain.cancelScheduledValues(t); S.g.gain.setTargetAtTime(0, t, tau); for (const n of [S.n, ...S.staarten]) n.stop(t + tau * 8); S.n = null; }
+/* vasthouden: het stukje van dat moment blijft stotteren op de maat. Omhoog = sneller, opzij = hoger of lager. Los: een lus springt terug in de maat, een gesproken stuk gaat verder waar hij was */
+function klankBij(buf, off) {         // vasthouden in een stilte: pak de laatste klank ervoor
+  const x = buf.getChannelData(0), sr = buf.sampleRate, luid = o => { let m = 0; for (let i = Math.max(0, o * sr | 0), e = Math.min(x.length, i + sr * .09 | 0); i < e; i += 3) m = Math.max(m, Math.abs(x[i])); return m; }; let top = 0; for (let i = 0; i < x.length; i += 17) top = Math.max(top, Math.abs(x[i]));
+  if (luid(off) > top * .15) return off; for (let o = off; o > 0 && o > off - 3; o -= .02) if (luid(o) > top * .3) return Math.max(0, o - .06);
+  for (let o = off; o < buf.duration - .1 && o < off + 1.5; o += .02) if (luid(o) > top * .3) return Math.max(0, o - .02); return off;
+}
+/* de vocal vasthouden: recht = herhalen, naar links = terugspoelen, naar rechts = scratchen, alles op de tel. h = { off, van, p, v }; geeft de bronnen terug */
+const omgekeerd = new WeakMap(), SCRATCH = '><><>><.';
+function achterstevoren(buf) { let o = omgekeerd.get(buf); if (!o) { o = K.ac.createBuffer(1, buf.length, buf.sampleRate); const x = new Float32Array(buf.getChannelData(0)); x.reverse(); o.copyToChannel(x, 0); omgekeerd.set(buf, o); } return o; }
+function vocaalStap(h, buf, rate, uit, t, n, sd) {
+  const D = buf.duration, uitBron = [], ver = clamp((Math.abs(h.p) - 2) / 10, 0, 1), om = h.v > .85 ? .5 : h.v > .62 ? 1 : h.v > .3 ? 2 : 4;
+  const speel = (terug, at, duur, plek, r2, boog, uitloop) => {
+    const ac = K.ac, b = ac.createBufferSource(), a = ac.createGain(), f = .003, einde = at + duur; b.buffer = terug ? achterstevoren(buf) : buf; if (boog) b.playbackRate.setValueCurveAtTime(boog, at, duur - .001); else b.playbackRate.value = r2;
+    a.gain.setValueAtTime(0, at); a.gain.linearRampToValueAtTime(1, at + f); a.gain.setValueAtTime(1, einde - (uitloop ? 0 : f)); a.gain.linearRampToValueAtTime(0, einde + (uitloop ? f : 0)); b.connect(a); a.connect(uit); b.start(at, clamp(terug ? D - plek : plek, 0, D - .001)); b.stop(einde + .01); uitBron.push(b);
+  };
+  if (h.p <= -2 && h.off > .02) { const r2 = rate * (1.2 + ver * 2.3); speel(true, t, sd, h.off, r2, null, true); h.off = Math.max(0, h.off - sd * r2); h.van = null; return uitBron; }      // als een band die terugloopt
+  if (h.van == null) h.van = klankBij(buf, h.off);
+  if (h.p >= 2) {                     // heen en weer over dezelfde klank; de snelheid zwelt aan en af, zoals een hand op een plaat
+    const m = h.v > .62 ? .5 : h.v > .3 ? 1 : 2; if (n % Math.max(1, m)) return uitBron; const duur = m * sd, top = 1.5 + ver * 1.8, boog = new Float32Array(33); let som = 0; for (let i = 0; i < 33; i++) som += boog[i] = rate * (.25 + top * Math.sin(i / 32 * Math.PI)); const weg = som / 33 * duur, van = clamp(h.van, 0, Math.max(0, D - weg));
+    for (let i = 0; i < (m < 1 ? 2 : 1); i++) { const z = SCRATCH[(m < 1 ? n * 2 + i : n / m) % 8]; if (z !== '.') speel(z === '<', t + i * duur, duur, z === '<' ? van + weg : van, 0, boog); } return uitBron;
+  }
+  if (n % Math.max(1, om)) return uitBron; for (let i = 0; i < (om < 1 ? 2 : 1); i++) speel(false, t + i * sd * om, om * sd * .74, h.van, rate); return uitBron;
+}
+function houStap(S, abs, t, sd) {
+  const D = deelVan[S.soort], vast = gekS && gekS.s === D, lus = S.q.lus, praat = S.soort === 'vocal' && !lus; if (!S.n || !vast && !S.h) return false;
+  if (!S.h) { const pos = lus ? ((abs - S.abs) % lus.stappen + lus.stappen) % lus.stappen / lus.stappen * S.buf.duration : S.n.loop ? (t - S.van) * S.rate % S.buf.duration : Math.min((t - S.van) * S.rate, S.buf.duration - .12); S.h = { abs, off: Math.max(0, pos), van: klankBij(S.buf, Math.max(0, pos)), p: 0, v: .5 }; S.h.off0 = S.h.off; S.bg.gain.setTargetAtTime(0, t, .003); S.n.stop(t + .04); if (S.eind) S.eind = Infinity; }
+  const h = S.h, n = abs - h.abs; if (vast) { h.v = gekS.v; h.p = praat ? gekS.p : Math.round(gekS.p); }
+  if (praat && !vast) {               // los: hij gaat op de tel verder. Teruggespoeld = een heel aantal tellen terug, dus nog steeds gelijk met de beat
+    if (h.p <= -2) h.p = 0; const tel = 4 * sd * S.rate, terug = h.off0 - h.off, o = terug < .001 ? h.off0 : h.off0 - Math.ceil(terug / tel - .001) * tel, begin0 = o < 0;
+    if (begin0 ? abs % 4 === 0 : n % 4 === 0) { const inS = S.in; S.h = null; stukStop(S, t, .003); stukBron(S, t, Math.max(0, o)); S.in = inS; return false; }
+  } else
+  if (!vast && (lus || n % 4 === 0)) { S.h = null; const o = lus ? ((abs - S.abs) % lus.stappen + lus.stappen) % lus.stappen / lus.stappen * lus.buf.duration : h.off, inS = S.in; stukStop(S, t, .003); stukBron(S, t, o); S.in = inS; return false; }
+  if (praat) { const l = vocaalStap(h, S.buf, S.rate, S.inn, t, n, sd); if (l.length) { S.staarten = [...S.staarten.slice(-6), ...l]; beat(D, t, 1); mouthT.push(t); } return true; }
+  const om = h.v > .85 ? .5 : h.v > .62 ? 1 : h.v > .3 ? 2 : 4; if (n % Math.max(1, om)) return true;
+  for (let i = 0; i < (om < 1 ? 2 : 1); i++) { const ac = K.ac, at = t + i * sd * om, duur = om * sd, b = ac.createBufferSource(), a = ac.createGain(); b.buffer = S.buf; b.loop = true; b.playbackRate.value = S.rate * Math.pow(2, h.p / 12); a.gain.setValueAtTime(0, at); a.gain.linearRampToValueAtTime(1, at + .003); a.gain.setValueAtTime(1, at + duur * .74 - .004); a.gain.linearRampToValueAtTime(0, at + duur * .74); b.connect(a); a.connect(S.inn); b.start(at, h.van); b.stop(at + duur); S.staarten = [...S.staarten.filter(x => x !== b).slice(-5), b]; }
+  beat(D, t, 1); return true;
+}
+const poortStap = (S, abs, t) => { if (S.n) S.poort.gain.setTargetAtTime(note(deelVan[S.soort].pat[abs % 16]) ? 1 : 0, t, .004); };
+function toonWissel(S, t) {           // gesproken stuk in een andere toon: op dezelfde plek verder in de nieuwe versie
+  if (!S.n || S.h || S.q.lus || S.n.loop || S.toon === (S.q.hoog ? S.q.hToon : 0)) return; const x = (t - S.van) * S.rate / S.buf.duration, b = S.q.hoog || S.q.heel; if (x >= .98) return; stukStop(S, t, .004); stukBron(S, t, x * b.duration);
+}
+function deelAan(s) {                 // vanaf de volgende maat, en dan blijft hij lopen
+  const k = s.deel, S = run && run.stuk; if (!run || !deck[k] || M.lagen[k] || mijnStuk(k) || run.wilIntro === true || run.wilOutro || S && S.soort === 'outro' && !S.los) return false; delete M.doel[k]; M.lagen[k] = { S: null, stand: 1 }; return true;
+}
+function deelTik(s) {
+  const k = s.deel; if (!deck[k] || state === 'klaar' || state === 'sluit') return; if (!run) { begin(k === 'outro' ? null : k); if (k === 'outro') deelAan(s); return; } if (run.pauze) { const aan = s.on; verder(); if (aan) return; }
+  const e = mijnStuk(k); if (e && e.los) stukWeg(now(), .04); else if (e) mengVloei(k); else if (M.lagen[k]) laagWeg(k, now(), .04); else if (!deelAan(s) && window.SAMPLER) SAMPLER.zeg('Dat kan zodra de beat weer loopt.', 4);
+}
 function stukKlaar(t, tau) {          // intro of vocal is weg: wat je erin gooide blijft, de rest valt in of wacht tot jij hem aantikt
   const S = run.stuk, los = S.in && S.in.size && S.beat < .5; if (los) run.op = null; else if (run.op) run.op.nu = true; if (los) for (const o of shapes) if (o.on && !S.in.has(rol(o))) o.on = false; stukWeg(t, tau); applyAll(t, .02); return los;
 }
@@ -205,9 +260,10 @@ function stukStart(soort, t, abs, los) { const q = deck[soort]; laagWeg(soort, t
 function stukStap(abs, t, sd) {
   if (run.wilIntro === true) stukStart(run.eerst || 'intro', t, abs, false); else if (run.wilLaag && abs % 16 === 0 && !run.wilOutro) { const d = run.wilLaag; stukStart(d, t, abs, true); flash(t, .3); }
   if (run.wilOutro && abs % 16 === 0) { stukStart('outro', t, abs, false); dreunOn = false; run.dreun = null; pads.bouw = pads.hak = pads.gat = 0; endBuild(t, false); pending = null; flash(t, .6); }
-  const S = run.stuk; if (!S) return; const L = S.q.lus;
+  const S = run.stuk; if (!S) return; const L = S.q.lus; toonWissel(S, t); poortStap(S, abs, t); const houdt = houStap(S, abs, t, sd); if (!houdt && abs % 4 === 0 && S.fade < .95 && note(deelVan[S.soort].pat[abs % 16])) beat(deelVan[S.soort], t, .7);
   if (S.los && S.tot && abs - S.abs >= S.tot) { stukWeg(t, .04); return; }      // tussendoor: hij speelt zichzelf uit, op hele maten
   if (S.soort === 'outro' && !S.los) { const b = clamp(1 - (abs - S.abs) / 14, 0, 1); if (b !== S.beat) { S.beat = b; applyAll(t, sd); } return; }
+  if (houdt) return;
   if (S.soort === 'vocal') { staartStap(S, abs, t, sd); return; }
   if (L) { const pos = (((abs - S.abs) % L.stappen) + L.stappen) % L.stappen, r = L.buf.duration / (L.stappen * sd); if (!S.n || S.buf !== L.buf || Math.abs(r - S.rate) > 1e-6) { stukStop(S, t, .003); stukBron(S, t, pos / L.stappen * L.buf.duration); } }
   else if (!S.uit && S.zelf && t >= S.eind - .15) { S.uit = true; S.fade = 1; }      // je regelt de beat zelf: hij blijft waar jij hem zette
@@ -236,6 +292,7 @@ function stukBeat(x, vast) { const S = run && run.stuk; if (!S || S.soort === 'o
 const stukVanzelf = () => { const S = run && run.stuk; if (S) S.auto = S.auto ? 0 : T.bpm / 480; };      // in twee maten weg
 const loud = s => (s.on ? s.mix ?? 1 : 0) && !(pads.gat && DRUMS[s.type]) && !(s.type === 'bas' && run && run.dreun) ? Math.pow(s.size / .6, 1.35) * Math.pow(genres[s.g].vol / .7, 1.4) * volVan(s) * (s.mix ?? 1) : 0;
 function apply(s, t, tau = .012) {   // knoppen → geluid
+  if (s.deel) { const e = mijnStuk(s.deel), l = M.lagen[s.deel]; if (e) stukZet(e); if (l && l.S) stukZet(l.S); return; }
   if (!chan.has(s) && !s.on && !s.straks) return; const c = chan.get(s); if (!c) return; t = Math.max(t || 0, now()); const v = loud(s);
   for (const x of [c.a, c.b]) {
     x.g.gain.setTargetAtTime(v, t, tau); x.e.gain.setTargetAtTime(s.room * .7, t, .03); x.r.gain.setTargetAtTime(s.room * .9, t, .03);
@@ -247,6 +304,7 @@ function apply(s, t, tau = .012) {   // knoppen → geluid
 const applyAll = (t, tau) => shapes.forEach(s => apply(s, t, tau));
 function delays() { const a = K.audio, t = now(); if (!a.dl) return; const sd = 15 / T.bpm; a.dl.delayTime.setTargetAtTime(sd * 3, t, .05); a.dl2.delayTime.setTargetAtTime(sd, t, .05); }
 function setOn(s, on, t) {
+  if (s.deel) { if (on !== s.on) deelTik(s); return; }
   const m = run && run.mix; if (m && s.g === m.naar) { const a = byId(m.van, s.type); if (!m.om && HARD[s.type]) { s.straks = on; setOn(a, on, t); return; } if (!on && a.on) { a.on = false; apply(a, t); } }
   if (on && s.type in mee) mee[s.type] = true; const was = s.on; s.on = on; if (on && !was && s.lus) volgSample(s);
   if (on && SOLO[s.type]) for (const o of shapes) if (o !== s && o.type === s.type && o.on) { o.on = false; apply(o, t); }
@@ -262,13 +320,13 @@ function findKey() {                 // de bas bepaalt de toonsoort en het hele 
 /* ---- van stijl wisselen: een echte mix, zoals een dj hem doet ----
    Dezelfde rollen gaan mee, met jouw volume, karakter, filter en ruimte. Eerst komen de tikken van de nieuwe stijl door een dun filter op, precies halverwege wisselen
    kick en bas op de één (nooit twee tegelijk), daarna nemen akkoord en melodie het over. Het tempo schuift ongemerkt mee, behalve als een sample het tempo leidt. */
-const HARD = { kick: 1, knal: 1, bas: 1, stem: 1 }, MIXLEN = 64, FASE = { tik: [0, .3], perc: [.06, .4], klap: [.2, .46], kick: [.47, .53], knal: [.47, .56], bas: [.47, .55], akkoord: [.4, .78], melodie: [.55, .95], stem: [.45, .6] };
+const HARD = { kick: 1, knal: 1, bas: 1 }, MIXLEN = 64, FASE = { tik: [0, .3], perc: [.06, .4], klap: [.2, .46], kick: [.47, .53], knal: [.47, .56], bas: [.47, .55], akkoord: [.4, .78], melodie: [.55, .95] };
 const glij = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, faseVan = (type, u) => glij((u - FASE[type][0]) / (FASE[type][1] - FASE[type][0]));
 let mo = { van: 'downtempo', naar: 'downtempo', u: 1 };               // wat je ervan ziet: 0 = oude stijl, 1 = nieuwe
 const beeldG = () => mo.naar, moVan = s => mo.u >= 1 || s.g === EIGEN ? 1 : faseVan(s.type, mo.u), aanV = s => !!(s.on || s.straks), klinkt = s => run && run.mix && !run.mix.om && s.g === run.mix.naar && HARD[s.type] ? byId(run.mix.van, s.type) : s;
 function overzetten(van, naar) {       // knoppen en rollen gaan mee naar de nieuwe stijl
   const n = shapes.filter(s => s.g === van && s.on).length; genres[naar].vol = genres[van].vol;
-  for (const type of ROLES) { const a = byId(van, type), b = byId(naar, type); for (const k of ['size', 'edge', 'filt', 'room', 'pitch']) b[k] = a[k]; if (a.stem) { b.stem = a.stem; } b.wil = a.on || (n < 2 && !plan && !(run && run.op) && INTRO[naar].includes(type)); }
+  for (const type of ROLES) { const a = byId(van, type), b = byId(naar, type); for (const k of ['size', 'edge', 'filt', 'room', 'pitch']) b[k] = a[k]; b.wil = a.on || (n < 2 && !plan && !(run && run.op) && INTRO[naar].includes(type)); }
   if (sel.g !== EIGEN) sel = byId(naar, sel.type); for (const k in mee) mee[k] = !!byId(naar, k).wil;
 }
 function takeover(g, t) {              // buiten het spelen om: direct, alleen het beeld glijdt na
@@ -284,14 +342,14 @@ function mixStap(abs, t, sd) {
   if (Math.abs(T.bpm - m.laatst) > 1e-6) m.vrij = true;      // jij of een sample heeft het tempo gepakt
   if (!m.vrij && m.bpm0 !== m.bpm1 && ((abs - m.abs) % (allen().some(s => s.lus) ? 16 : 4) === 0 || u === 1)) { T.bpm = m.laatst = lerp(m.bpm0, m.bpm1, glij(u)); if (abs % 16 === 0) delays(); }
   if (u >= .5 && !m.om) {              // de wissel, precies op de één
-    m.om = true; for (const type in HARD) { const a = byId(m.van, type), b = byId(m.naar, type); if (type === 'stem' && a.v) { drop(a.v, t); a.v = null; } a.on = false; b.on = !!b.straks; b.straks = false; b.mix = 1; apply(a, t); apply(b, t); } key = m.naar; T.dir = key; if (hoorbaar()) { INST.impact(master, t, .4); flash(t, .35); }
+    m.om = true; for (const type in HARD) { const a = byId(m.van, type), b = byId(m.naar, type); a.on = false; b.on = !!b.straks; b.straks = false; b.mix = 1; apply(a, t); apply(b, t); } key = m.naar; T.dir = key; if (hoorbaar()) { INST.impact(master, t, .4); flash(t, .35); }
   }
   for (const type of ROLES) if (!HARD[type]) { const v = faseVan(type, u), a = byId(m.van, type), b = byId(m.naar, type); a.mix = Math.cos(v * Math.PI / 2); b.mix = Math.sin(v * Math.PI / 2); if (a.on) apply(a, t, sd * .6); if (b.on) apply(b, t, sd * .6); }
   if (u >= 1) { for (const s of shapes) if (s.g === m.van) { s.on = false; apply(s, t, .05); } run.mix = null; for (const s of shapes) { s.mix = 1; } }
 }
 function veeg(t, duur) {              // een maat aanloop naar de wissel: ruis die omhoog trekt en op de één wegvalt
   const ac = K.ac, n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  n.buffer = b; n.loop = true; f.type = 'bandpass'; f.Q.value = 1.6; f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(7000, t + duur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.13, t + duur * .97); g.gain.linearRampToValueAtTime(0, t + duur); n.connect(f); f.connect(g); g.connect(master.music); g.connect(master.rev); n.start(t); n.stop(t + duur + .02);
+  n.buffer = b; n.loop = true; f.type = 'bandpass'; f.Q.value = 1.6; f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(7000, t + duur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.13, t + duur * .747); g.gain.linearRampToValueAtTime(0, t + duur); n.connect(f); f.connect(g); g.connect(master.music); g.connect(master.rev); n.start(t); n.stop(t + duur + .02);
 }
 function mixWeg() { if (run) run.mix = null; for (const s of shapes) { s.mix = 1; s.straks = false; } }
 function setRaw(r) { T.raw = clamp(r, 0, 1); if (K.ac) K.applyRaw(); }
@@ -353,12 +411,21 @@ function gekSlag(x, n, t, sd) {
   const v = gekS.v, om = v > .75 ? 1 : v > .4 ? 1 : 2; if (n % om) return; const p0 = x.pitch, e0 = x.edge; x.pitch = clamp(p0 + Math.round(gekS.p) + (DRUMS[x.type] ? [0, 0, 5, 0, 7, 0, 12, -5] : [0, 12, 7, 0, 15, 12, 3, 7])[n % 8], -24, 24); x.edge = clamp(e0 + .15 + v * .3, 0, 1);
   const ch = x.type === 'sample' ? (n % x.sl).toString(36) : x.type === 'melodie' ? String([0, 2, 4, 3, 5, 2, 6, 1][n % 8] % (topOf(x) + 1)) : hitChar(x); fire(x, ch, n % 16, 0, t, sd); if (v > .75) fire(x, ch, n % 16, 0, t + sd / 2, sd); x.pitch = p0; x.edge = e0;
 }
-function gekStap(abs, t, sd) { if (!gekS) return; const x = klinkt(gekS.s); if (gekS.abs < 0) gekS.abs = abs; if (x.type === 'stem' || x.lus || volVan(x) < .01) return; gekSlag(x, abs - gekS.abs, t + (abs % 2 ? sd * DIRS[key].swing * .45 : 0), sd); }
-function gekAan(s) {
-  if (s.type === 'sample' && !s.clip) return; ready(s); gekS = { s, v: .5, p: 0, abs: -1, room: s.room, t: NOW }; if (s.type === 'stem') { s.room = 1; apply(klinkt(s)); if (!run) sayNow(s.g, s); return; }
+function gekStap(abs, t, sd) { if (!gekS) return; if (gekS.s.deel) return; const x = klinkt(gekS.s); if (gekS.abs < 0) gekS.abs = abs; if (x.lus || volVan(x) < .01) return; gekSlag(x, abs - gekS.abs, t + (abs % 2 ? sd * DIRS[key].swing * .45 : 0), sd); }
+function gekAan(s, vanaf = 0) {
+  if (s.deel) {
+    const q = deck[s.deel]; if (!q) return; wake(); if (!run) openUp(); gekS = { s, v: .5, p: 0, abs: -1, room: s.room, t: NOW, vanaf }; clearInterval(gekT); if (run) { if (!run.pauze && !s.on) deelAan(s); return; }
+    if (s.deel === 'vocal') {          // de machine staat stil: scratchen kan ook los, in het tempo van de beat
+      const uit = K.ac.createGain(), h = { off: vanaf, van: null, p: 0, v: .5 }, sd = 15 / T.bpm; let n = 0, at = now() + .03; uit.gain.value = q.vol; uit.connect(master.drum); gekT = 0;
+      const klok2 = setInterval(() => { if (!gekS || gekS.s !== s || run) { clearInterval(klok2); uit.gain.setTargetAtTime(0, now(), .008); setTimeout(() => uit.disconnect(), 200); return; } if (at < now()) at = now() + .02; while (at < now() + .08) { h.p = gekS.p; h.v = gekS.v; const b = q.hoog || q.heel; if (vocaalStap(h, b, q.hoog ? Math.pow(2, q.hToon / 12) : 1, uit, at, n++, sd).length) { mouthT.push(at); beat(s, at, 1); } at += sd; } }, 25); return;
+    }
+    let n = 0; const sd = 15 / T.bpm; gekT = setInterval(() => {      // de machine staat stil: het begin stottert even voor
+      if (!gekS || run) { clearInterval(gekT); return; } const om = gekS.v > .62 ? 1 : gekS.v > .3 ? 2 : 4; if (n++ % om) return; const b = K.ac.createBufferSource(), a = K.ac.createGain(), t = now() + .02, L = q.lus; b.buffer = L ? L.buf : q.heel; b.playbackRate.value = Math.pow(2, Math.round(gekS.p) / 12); a.gain.setValueAtTime(L ? L.vol : q.vol, t); a.gain.setTargetAtTime(0, t + om * sd * .85, .004); b.connect(a); a.connect(master.drum); b.start(t); b.stop(t + om * sd); vis.layer(s).pulse = 1; }, sd * 1000); return;
+  }
+  if (s.type === 'sample' && !s.clip) return; ready(s); gekS = { s, v: .5, p: 0, abs: -1, room: s.room, t: NOW };
   clearInterval(gekT); if (stil()) { let n = 0; const sd = 15 / T.bpm; gekT = setInterval(() => { if (!gekS || !stil()) { clearInterval(gekT); return; } if (run && run.pauze) return; gekSlag(s, n++, now() + .02, sd); }, sd * 1000); }
 }
-function gekUit() { if (!gekS) return; const s = gekS.s; if (s.type === 'stem') { s.room = gekS.room; apply(klinkt(s)); } gekS = null; clearInterval(gekT); }
+function gekUit() { if (!gekS) return; gekS = null; clearInterval(gekT); }
 function step(abs, t, sd) {
   const s = abs % 16, bar = (abs / 16) | 0; stukStap(abs, t, sd); lagenStap(abs, t, sd); opStap(abs, t, sd);
   if (s === 0) {
@@ -377,7 +444,7 @@ function step(abs, t, sd) {
   }
   if (pads.hak && !run.hak) run.hak = { abs }; if (!pads.hak) run.hak = null;
   let ps = s; if (run.hak) { const n = abs - run.hak.abs, len = n < 8 ? 4 : n < 16 ? 2 : 1; ps = (run.hak.abs + n % len) % 16; }   // hakken: steeds kleinere stukjes op herhaling
-  mouth(abs, t, sd); const dempt = !hoorbaar(), onder = run.stuk && !run.stuk.los; if (dempt && onder && run.stuk.soort === 'outro') return;
+  mouth(abs, t); const dempt = !hoorbaar(), onder = run.stuk && !run.stuk.los; if (dempt && onder && run.stuk.soort === 'outro') return;
   if (run.gatOut && !pads.gat) { run.gatOut = 0; INST.impact(master, t, .7); flash(t, .6); }
   if (pads.gat) run.gatOut = 1;
   const hold = dreunStep(abs, t, sd, bar, b);
@@ -386,7 +453,7 @@ function step(abs, t, sd) {
   for (const x of shapes) {
     const gekX = gekS && x === klinkt(gekS.s) && !b;
     if (x.lus) { lusStap(x, gekX && gekS.abs >= 0 ? (gekS.abs + (abs - gekS.abs) % (gekS.v > .5 ? 1 : 2)) % 16 : ps, abs, t, sd, !x.on || volVan(x) < .01 || hold || (fill === 'gap' && s >= 14)); continue; }
-    if (!x.on || volVan(x) < .01 || x.type === 'stem' || hold) continue;
+    if (!x.on || volVan(x) < .01 || hold) continue;
     if (gekX) continue;
     if (x.skip === abs) { x.skip = -1; continue; }                                  // net met de hand gespeeld
     if (b && KICKS[x.type] && abs - b.abs >= 16) continue;                        // opbouw: na een maat valt de kick weg
@@ -399,72 +466,24 @@ function step(abs, t, sd) {
     if (note(ch)) { fire(x, ch, ps2, bar, tt, sd); if (x.g === 'breakcore' && x.type === 'klap' && ch !== 'o' && Math.random() < .28) INST.ratel(chan.get(x).B, tt + sd, TYPES.klap.gain * .55, clamp(x.edge, 0, 1), 1, sd * 2, 4 + (Math.random() * 5 | 0)); }
   }
 }
-/* stemmen: elke bel heeft een mond (aan of uit, net als de rest); de knop met de lippen laat het leidende genre één regel doen */
-let vox = null; const nextLine = {}, mouthT = [];
+/* de mond: speelt altijd jouw vocal, nooit een gemaakte stem */
+const mouthT = [];
 const drop = (v, t) => { if (!v) return; v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, .02); setTimeout(() => v.g.disconnect(), (t - now() + .5) * 1000); };
-function hush(t) { drop(vox, t); vox = null; drop(knopV, t); knopV = null; for (const s of shapes) if (s.v) { drop(s.v, t); s.v = null; } }
-const upNext = g => nextLine[g] ?? (nextLine[g] = Math.random() * STEM.LINES[g].length | 0);
-const tint = s => s ? [s.pitch, Math.max(0, Math.round((s.edge - .35) * 5) / 5)] : [0, 0];            // toon en karakter van de vorm
-function args(g, line, part, sd, bar, s) { const D = DIRS[key]; return [g, line, part, sd, K.ac.sampleRate, grondtoon(D), wortel(D, bar), ...tint(s)]; }
-function warmUp(g, line, part, sd, bar, s) { if (part < STEM.LINES[g][line].length) STEM.warm(...args(g, line, part, sd, bar, s)); }
-function lineUp(g, B, at) {          // elke keer de volgende regel, te beginnen bij een willekeurige
-  const ac = K.ac, S = STEM.VOICE[g], v = { genre: g, line: upNext(g), part: 0, at, B, g: ac.createGain() }; nextLine[g] = (v.line + 1) % STEM.LINES[g].length;
-  v.g.gain.value = S.gain; v.g.connect(B.music); for (const k of ['rev', 'dly']) { const x = ac.createGain(); x.gain.value = S[k]; v.g.connect(x); x.connect(B[k]); } return v;
-}
-function singPart(v, t, sd, bar, s) {
-  const ac = K.ac, a = args(v.genre, v.line, v.part, sd, bar, s), c = STEM.chunk(...a), at = Math.max(t - c.pre, now() + .004), skip = at - (t - c.pre);
-  for (const l of c.layers) {
-    if (!l.buf) { l.buf = ac.createBuffer(1, l.data.length, ac.sampleRate); l.buf.copyToChannel(l.data, 0); }
-    const n = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(); n.buffer = l.buf; p.pan.value = l.pan; g.gain.setValueAtTime(skip ? 0 : l.gain, at); g.gain.linearRampToValueAtTime(l.gain, at + .004); n.connect(g); g.connect(p); p.connect(v.g); n.start(at + l.late, skip);
-  }
-  const on = [...c.onsets]; if (STEM.LINES[v.genre][v.line][v.part][2]) { INST.word(v.B, t, a[6] + 31, .45, 'fluister'); on.push(.25, .6); }
-  for (const o of on) { mouthT.push(t + o); if (s) beat(s, t + o, .95); } while (mouthT.length > 60) mouthT.shift();
-  v.part++;
-}
-const REST = 32;                     // na een regel houdt hij twee maten zijn mond
-function sing(v, abs, t, sd, s) {    // geeft false als de regel (en de rust erna) voorbij is
-  const n = abs - v.at, L = STEM.LINES[v.genre][v.line], bar = (abs / 16) | 0; if (n % 8) return true;
-  if (v.part < L.length) { singPart(v, t, sd, bar, s); warmUp(v.genre, v.line, v.part, sd, ((abs + 8) / 16) | 0, s); return true; }
-  return s ? n < L.length * 8 + REST : false;
-}
-/* eigen stem op een mond: een ingesproken sample in plaats van de ingebouwde zang; de eerste klank valt op de tel */
+function hush(t) { drop(knopV, t); knopV = null; }
+/* de eerste klank van de vocal valt op de tel */
 let knopStem = null, knopV = null;
-function zegEigen(q, B, t, toon, s) {
-  const ac = K.ac, n = ac.createBufferSource(), g = ac.createGain(), rate = Math.pow(2, toon / 12), fx = q.fx || { ruw: 0, echo: .12, galm: .18 }; n.buffer = q.buf; n.playbackRate.value = rate; g.gain.value = q.vol;
+function zegEigen(q, B, t) {
+  const ac = K.ac, n = ac.createBufferSource(), g = ac.createGain(), rate = q.hoog ? Math.pow(2, q.hToon / 12) : 1, fx = q.fx || { ruw: 0, echo: .12, galm: .18 }; n.buffer = q.hoog || q.buf; n.playbackRate.value = rate; g.gain.value = q.vol;
   if (fx.ruw > .02) { const w = ac.createWaveShaper(), h = ac.createGain(), c = new Float32Array(1024), d = 1 + fx.ruw * 16; for (let i = 0; i < 1024; i++) c[i] = Math.tanh((i / 511.5 - 1) * d) / Math.tanh(d); w.curve = c; h.gain.value = 1 / (1 + fx.ruw * 1.3); n.connect(w); w.connect(h); h.connect(g); } else n.connect(g);
   g.connect(B.music); for (const [k, v] of [['rev', fx.galm * .9], ['dly', fx.echo * .85]]) { const x = ac.createGain(); x.gain.value = v; g.connect(x); x.connect(B[k]); } n.start(t);
-  for (const o of q.klank) { mouthT.push(t + o / rate); if (s) beat(s, t + o / rate, .95); } while (mouthT.length > 60) mouthT.shift(); return { g, eind: t + q.buf.duration / rate };
+  for (const o of q.klank) { mouthT.push(t + o); beat(deelVan.vocal, t + o, .95); } while (mouthT.length > 60) mouthT.shift(); return { g, van: t, rate, eind: t + q.buf.duration };
 }
-function eigenStap(s, abs, t) { if (s.v && !s.v.eigen) { drop(s.v, t); s.v = null; } if (abs % 16 === 0 && (!s.v || t > s.v.eind - .02)) s.v = { ...zegEigen(s.stem, s.out, t, s.pitch, s), eigen: true }; }
 function knopStap(abs, t) {
-  if (pads.mond === 1 && abs % 4 === 0) { pads.mond = 2; drop(knopV, t); knopV = zegEigen(knopStem, master, t, 0); }
-  else if (pads.mond === 2 && abs % 16 === 0 && knopV && t > knopV.eind - .02) knopV = zegEigen(knopStem, master, t, 0);      // vasthouden = blijven herhalen
+  if (pads.mond === 1 && abs % 4 === 0) { pads.mond = 2; drop(knopV, t); knopV = zegEigen(knopStem, master, t); }
+  else if (pads.mond === 2 && abs % 16 === 0 && knopV && t > knopV.eind - .02) knopV = zegEigen(knopStem, master, t);      // vasthouden = blijven herhalen
 }
-function stemOp(doel, q) { if (K.ac) hush(now()); if (doel === 'mond') knopStem = q; else { doel.stem = q; if (q) setOn(doel, true); } }
-function stemStep(s, abs, t, sd) {   // een mond in een bel; de zestien puntjes op de ring knippen zijn zang in stukjes
-  const c = chan.get(s); if (!s.gate) { s.gate = K.ac.createGain(); s.gate.connect(c.B.music); s.out = { ...c.B, music: s.gate }; }
-  s.gate.gain.setTargetAtTime(s.pat[abs % 16] === '.' ? 0 : 1, t, .006);
-  if (s.stem) { eigenStap(s, abs, t); return; } if (s.v && s.v.eigen) { drop(s.v, t); s.v = null; }
-  if (s.v && !sing(s.v, abs, t, sd, s)) { drop(s.v, t + 3); s.v = null; }
-  if (!s.v) { const q = STEM.VOICE[s.g].grid; if (abs % q) warmUp(s.g, upNext(s.g), 0, sd, (Math.ceil(abs / q) * q / 16) | 0, s); else { s.v = lineUp(s.g, s.out, abs); sing(s.v, abs, t, sd, s); } }
-}
-function mouth(abs, t, sd) {         // de knop
-  const g = key, own = byId(g, 'stem'), q = STEM.VOICE[g].grid;
-  for (const s of shapes) if (s.type === 'stem') { if (s.on) stemStep(s, abs, t, sd); else if (s.v) { drop(s.v, t); s.v = null; } }
-  if (vox && vox.genre !== g) { drop(vox, t); vox = null; }
-  if (knopStem) { knopStap(abs, t); return; }
-  if (pads.mond === 1) {
-    if (own.on) { pads.mond = 2; drop(own.v, t); own.v = null; }                                     // zingt hij al, dan springt hij naar de volgende regel
-    else if (abs % q) warmUp(g, upNext(g), 0, sd, (Math.ceil(abs / q) * q / 16) | 0);
-    else { pads.mond = 2; drop(vox, t); vox = lineUp(g, master, abs); }
-  }
-  if (vox && !sing(vox, abs, t, sd)) { drop(vox, t + 3); vox = null; if (pads.mond === 2 && !own.on) { vox = lineUp(g, master, abs); sing(vox, abs, t, sd); } }
-}
-function sayNow(g = key, s) {        // buiten de jam: één regel ter plekke
-  { const q = s ? s.stem : knopStem; if (q) { wake(); openUp(); hush(now()); knopV = zegEigen(q, master, now() + .03, s ? s.pitch : 0, s); return; } }
-  wake(); openUp(); hush(now()); const sd = 15 / T.bpm, t = now() + .34, v = vox = lineUp(g, master, 0);
-  const go = () => { if (vox !== v || run || v.part >= STEM.LINES[g][v.line].length) return; singPart(v, t + v.part * 8 * sd, sd, v.part >> 1, s); warmUp(g, v.line, v.part, sd, v.part >> 1, s); setTimeout(go, (t + (v.part * 8 - 4) * sd - now()) * 1000); }; go();
-}
+const mouth = (abs, t) => { if (knopStem) knopStap(abs, t); };
+function sayNow() { if (!knopStem) return; wake(); openUp(); hush(now()); knopV = zegEigen(knopStem, master, now() + .03); }      // de machine staat stil: één keer ter plekke
 /* de dreun: een losse knop die blijft staan. Hij haalt de gewone bas weg en zet er een diepe sub onder met een dreunend loopje van het genre.
    bas: [tel, halve tonen, lengte] · loop: [tel, halve tonen] */
 const DREUN = {
@@ -545,7 +564,7 @@ function pauze() {
   const tk = gemist.length ? gemist[0][0] : run.nextT, laatst = run.nextT; if (run.dreun && gemist.some(x => x[1] % 16 === 0)) { if (--run.dreun.n < 0) run.dreun = null; }
   if (gemist.length) run.step = gemist[0][1]; run.times = run.times.filter(x => x[0] <= g0); while (run.bars.length && run.bars[run.bars.length - 1][0] > g0) run.bars.pop();
   for (const s of shapes) { s.loopt = null; vis.layer(s).pq.length = 0; } dreunHit.length = 0;
-  { const S = run.stuk; if (S) { if (S.n && !S.q.lus) S.off = Math.max(0, S.eind ? S.buf.duration - (S.eind - g0) : (g0 - (S.van || g0)) % S.buf.duration); stukStop(S, t, .004); S.lt = 0; if (gemist.length && S.abs >= gemist[0][1]) { run[S.los ? 'wilLaag' : S.soort !== 'outro' ? 'wilIntro' : 'wilOutro'] = S.los ? S.soort : true; run.stuk = null; } } }
+  { const S = run.stuk; if (S) { if (S.n && !S.q.lus) S.off = S.h ? S.h.off : Math.max(0, S.eind ? S.buf.duration - (S.eind - g0) * S.rate : (g0 - (S.van || g0)) * S.rate % S.buf.duration); S.h = null; stukStop(S, t, .004); S.lt = 0; if (gemist.length && S.abs >= gemist[0][1]) { run[S.los ? 'wilLaag' : S.soort !== 'outro' ? 'wilIntro' : 'wilOutro'] = S.los ? S.soort : true; run.stuk = null; } } }
   run.pauze = { t, g0, tk, laatst }; if (rec && !rec.closed) (rec.gaten = rec.gaten || []).push([Math.round(g0 * K.ac.sampleRate), Infinity]);
 }
 function verder() {
@@ -576,13 +595,13 @@ let opzet = null, geweest = false, begintMet = 'auto'; const opzetKlaar = () => 
 const eerste = () => begintMet !== 'auto' && begintMet !== 'beat' && deck[begintMet] ? begintMet : begintMet === 'beat' ? null : deck.intro ? 'intro' : null;
 const VELD = ['on', 'size', 'edge', 'filt', 'room', 'pitch', 'pat', 'tune', 'eigen', 'mijn', 'sl', 'kies', 'auto'];
 function neerzet() {                  // hoe alles nu staat
-  const m = run && run.mix, o = {}; for (const s of shapes) { const q = o[s.id] = {}; for (const k of VELD) if (s[k] !== undefined) q[k] = Array.isArray(s[k]) ? [...s[k]] : s[k]; if (m && s.g !== EIGEN) q.on = s.g === m.naar && !!(s.on || s.straks); if (run && run.op && s.g === mo.naar && run.op.rest.includes(s.type)) q.on = true; }
+  const m = run && run.mix, o = {}; for (const s of elk) { const q = o[s.id] = {}; for (const k of VELD) if (s[k] !== undefined) q[k] = Array.isArray(s[k]) ? [...s[k]] : s[k]; if (m && s.g !== EIGEN) q.on = s.g === m.naar && !!(s.on || s.straks); if (run && run.op && s.g === mo.naar && run.op.rest.includes(s.type)) q.on = true; }
   return { v: 1, vormen: o, vol: Object.fromEntries(DIR_ORDER.map(k => [k, genres[k].vol])), raw: T.raw, bpm: m ? m.bpm1 : T.bpm, stijl: mo.naar, leidt, begint: begintMet, sel: sel.id };
 }
 function zetNeer(o) {
   plan = null; if (run) run.op = null;
-  mixWeg(); pending = null; const van = mo.naar; for (const s of shapes) { const q = o.vormen[s.id]; if (!q) continue; for (const k of VELD) if (q[k] !== undefined) s[k] = Array.isArray(q[k]) ? [...q[k]] : q[k]; if (s.type === 'sample' && !s.clip) s.on = false; vis.layer(s).pq.length = 0; }
-  for (const k in o.vol) if (genres[k]) genres[k].vol = o.vol[k]; leidt = o.leidt || leidt; begintMet = o.begint || 'auto'; mo = { van, naar: o.stijl, u: van === o.stijl ? 1 : 0 }; key = o.stijl; T.dir = key; T.bpm = o.bpm; sel = shapes.find(s => s.id === o.sel) || byId(key, 'kick'); setRaw(o.raw); geweest = true; meeNu(); if (K.ac) { applyAll(0); delays(); }
+  mixWeg(); pending = null; const van = mo.naar; for (const s of elk) { const q = o.vormen[s.id] || (s.deel ? { size: .6, edge: .35, pitch: 0, filt: .5, room: 0, pat: Array(16).fill('x') } : null); if (!q) continue; for (const k of VELD) if (q[k] !== undefined) s[k] = Array.isArray(q[k]) ? [...q[k]] : q[k]; if (s.type === 'sample' && !s.clip) s.on = false; vis.layer(s).pq.length = 0; }
+  for (const k in o.vol) if (genres[k]) genres[k].vol = o.vol[k]; leidt = o.leidt || leidt; begintMet = o.begint || 'auto'; mo = { van, naar: o.stijl, u: van === o.stijl ? 1 : 0 }; key = o.stijl; T.dir = key; T.bpm = o.bpm; sel = elk.find(s => s.id === o.sel && (!s.deel || deck[s.deel])) || byId(key, 'kick'); setRaw(o.raw); geweest = true; meeNu(); if (K.ac) { applyAll(0); delays(); }
 }
 function lusUit(t) { for (const s of shapes) if (s.loopt) { s.loopt.g.gain.cancelScheduledValues(t); s.loopt.g.gain.setTargetAtTime(0, t, .004); s.loopt.n.stop(t + .05); s.loopt = null; } }
 /* Een nieuw sample zonder drums eronder: eerst hoor je het alleen, dan de hihat, dan kick en klap, dan de bas. Elke keer op de één.
@@ -608,13 +627,13 @@ const zelf = s => { if (run && run.inval) run.inval.weg.add(s.type); const O = r
 /* ---- elke keer een ander begin, en van daaruit opbouwen ----
    De reload kiest een andere stijl, andere patronen en een andere volgorde. Je begint met één klank; om de vier maten komt er een laag bij, bij snelle stijlen om de acht.
    Tik je iets zelf aan, dan is het er meteen. Wat je zelf uitzet komt niet vanzelf terug. Ook een track bouwt zo op, met wat er in je opzet staat. */
-const ORDES = [['tik', 'perc', 'kick', 'bas', 'klap', 'akkoord'], ['akkoord', 'perc', 'tik', 'kick', 'bas', 'klap'], ['perc', 'tik', 'bas', 'kick', 'klap', 'akkoord'], ['bas', 'tik', 'perc', 'kick', 'klap', 'akkoord'], ['kick', 'tik', 'bas', 'perc', 'klap', 'akkoord']], TRACKORDE = ['tik', 'perc', 'akkoord', 'kick', 'bas', 'klap', 'knal', 'melodie', 'stem'];
+const ORDES = [['tik', 'perc', 'kick', 'bas', 'klap', 'akkoord'], ['akkoord', 'perc', 'tik', 'kick', 'bas', 'klap'], ['perc', 'tik', 'bas', 'kick', 'klap', 'akkoord'], ['bas', 'tik', 'perc', 'kick', 'klap', 'akkoord'], ['kick', 'tik', 'bas', 'perc', 'klap', 'akkoord']], TRACKORDE = ['tik', 'perc', 'akkoord', 'kick', 'bas', 'klap', 'knal', 'melodie'];
 let plan = null, versSnap = '', bpm0 = 100;
 function anderBegin() {                // nooit twee keer dezelfde stijl achter elkaar, en niet met downtempo
   let l = ''; try { l = localStorage.getItem('phygital-begin') || ''; } catch (e) {} const k = GENRES.filter(g => g !== 'downtempo' && g !== l && (!geweest || g !== key)), g = k[Math.random() * k.length | 0]; try { localStorage.setItem('phygital-begin', g); } catch (e) {} return g;
 }
 function vers(g) {
-  for (const s of shapes) { if (s.g === EIGEN) continue; s.on = false; const P = DIRS[s.g].pat[s.type]; if (P && s.type !== 'stem' && s.type !== 'melodie') { s.pat = [...P[Math.random() * P.length | 0]]; s.pas = s.pat.join(''); } }
+  for (const s of shapes) { if (s.g === EIGEN) continue; s.on = false; const P = DIRS[s.g].pat[s.type]; if (P && s.type !== 'melodie') { s.pat = [...P[Math.random() * P.length | 0]]; s.pas = s.pat.join(''); } }
   const [eerst, ...rest] = ORDES[Math.random() * ORDES.length | 0]; plan = { eerst, rest }; sel = byId(g, eerst); sel.on = true; bpm0 = DIRS[g].bpm;
 }
 function opStap(abs, t, sd) {
@@ -657,7 +676,7 @@ function restart() {                 // terug naar een schone machine; wat je al
   }
   const g = anderBegin(); for (const s of shapes) if (s.g === EIGEN) s.wasAan = s.on && !!s.clip; M.beat = M.sample = 1; if (K.ac) { hush(now()); stukWeg(now()); lagenWeg(now()); } gekUit(); mixWeg(); run = null; pending = null; dreunOn = false; strip = []; state = 'stil'; mo = { van: key, naar: g, u: key === g ? 1 : 0 }; for (const k in pads) pads[k] = 0; ptr.clear();
   JSON.parse(fresh || snap()).forEach((o, i) => { if (shapes[i].g === EIGEN) shapes[i].on = false; else Object.assign(shapes[i], o); vis.layer(shapes[i]).pq.length = 0; }); freshTunes(); preview(null); for (const k of DIR_ORDER) genres[k].vol = .7; vers(g); versSnap = snap();
-  for (const s of shapes) s.stem = null; mee.melodie = mee.stem = false;
+  mee.melodie = false;
   geweest = false; opzet = null; begintMet = 'auto'; if (K.ac) lusUit(now()); T.bpm = bpm0; if (leider()) T.bpm = leider().lus.M.bpm; setRaw(.5); findKey(); if (K.ac) { applyAll(); delays(); flash(now(), .7); }
 }
 function reload() { const door = !!run; restart(); if (door) begin(); }      // speelde het, dan speelt het door met iets nieuws
@@ -740,19 +759,19 @@ let W = 1, H = 1, dpr = 1; const tikscherm = matchMedia('(pointer: coarse)').mat
   // standen: scherpte, zoveel tekenbeurten per lensbeeld, hoogste aantal beelden per seconde, en hoeveel monsters de lens neemt
   STAND = [{ s: 2, om: 1, fps: 75, n: 18, g: 10 }, { s: 1.35, om: 2, fps: 60, n: 8, g: 4 }, { s: 1.1, om: 1, fps: 30, n: 6, g: 3 }, { s: .8, om: 1, fps: 30, n: 4, g: 1 }], maatje = { f: [], beurt: 0, toen: 0, bu: 0 }; let stand = tikscherm ? 1 : 0;
 const S = { t: 0, r: 0, b: 0, l: 0 }, G = {}, view = { z: 1, x: 0, y: 0 };
-/* De sliert: zeven vaste rollen, plus wat jij erbij haalt. Een sample is gewoon een van de vormen. Melodie en stem zijn extra:
+/* De sliert: zeven vaste rollen, plus wat jij erbij haalt. Een sample is gewoon een van de vormen. De melodie is extra:
    klein aan de zijkant, tot je ze aantikt; bij een volgende stijl gaan ze weer opzij als ze uit staan. */
-const ORDE = ['kick', 'klap', 'tik', 'perc', 'knal', 'bas', 'akkoord'], mee = { melodie: false, stem: false }, extra = s => s.type in mee && !mee[s.type];
+const ORDE = ['kick', 'klap', 'tik', 'perc', 'knal', 'bas', 'akkoord'], mee = { melodie: false }, extra = s => s.type in mee && !mee[s.type];
 function meeNu() { for (const k in mee) mee[k] = aanV(byId(beeldG(), k)); }
-function rij() { const l = ORDE.map(k => byId(beeldG(), k)); for (const k in mee) if (mee[k]) l.push(byId(beeldG(), k)); shapes.filter(s => s.pad && s.clip).forEach((s, i) => l.splice(Math.min(l.length, 3 + i * 2), 0, s)); return l; }
+function rij() { const l = ORDE.map(k => byId(beeldG(), k)); for (const k in mee) if (mee[k]) l.push(byId(beeldG(), k)); shapes.filter(s => s.pad && s.clip).forEach((s, i) => l.splice(Math.min(l.length, 3 + i * 2), 0, s)); if (deck.intro) l.unshift(deelVan.intro); if (deck.vocal) l.splice(l.length >> 1, 0, deelVan.vocal); if (deck.outro) l.push(deelVan.outro); return l; }
 function plekken() {                 // waar iedereen naartoe wil, in -1..1 van zijn bel
   const l = rij(), n = l.length, P = new Map(), kol = n > 9 ? 4 : 3, rs = Math.ceil(n / kol), br = n > 9 ? .5 : .68, ho = n > 9 ? .82 : .72, zak = n > 9 ? .14 : 0; G.n = n; G.rs = rs; G.kol = kol;
-  l.forEach((s, i) => { let a, b; if (G.tall) { const y = i / kol | 0, m = Math.min(kol, n - y * kol), x = (i % kol) - (m - 1) / 2; a = x * br * (y % 2 ? -1 : 1); b = zak - ho + y * 2 * ho / Math.max(1, rs - 1) + (x ? .03 : -.04); } else { a = -.9 + i * 1.8 / (n - 1); b = (i % 2 ? -1 : 1) * (.33 + .05 * Math.sin(i * 2.4)); } P.set(s.pad ? s : s.type, [a, b]); });
+  l.forEach((s, i) => { let a, b; if (G.tall) { const y = i / kol | 0, m = Math.min(kol, n - y * kol), x = (i % kol) - (m - 1) / 2; a = x * br * (y % 2 ? -1 : 1); b = zak - ho + y * 2 * ho / Math.max(1, rs - 1) + (x ? .03 : -.04); } else { a = -.9 + i * 1.8 / (n - 1); b = (i % 2 ? -1 : 1) * (.33 + .05 * Math.sin(i * 2.4)); } P.set(s.pad || s.deel ? s : s.type, [a, b]); });
   return P;
 }
-for (const s of shapes) { const q = K.rngFrom('plek' + s.id); s.n = q() * 9; s.hl = 0; }
-const zij = s => s.pad ? [-.42 + PADS.indexOf(s.pad) * .168, 0] : [s.type === 'melodie' ? -.72 : .72, 0];
-const zicht = s => s.g === beeldG() || s.g === EIGEN, mini = () => false;
+for (const s of elk) { const q = K.rngFrom('plek' + s.id); s.n = q() * 9; s.hl = 0; }
+const zij = s => s.deel ? [0, 0] : s.pad ? [-.42 + PADS.indexOf(s.pad) * .168, 0] : [s.type === 'melodie' ? -.72 : .72, 0];
+const zicht = s => s.deel ? !!deck[s.deel] : s.g === beeldG() || s.g === EIGEN, mini = () => false;
 function resize() {
   W = innerWidth; H = innerHeight; const c = getComputedStyle($('safe')); S.t = parseFloat(c.paddingTop) || 0; S.r = parseFloat(c.paddingRight) || 0; S.b = Math.max(parseFloat(c.paddingBottom) || 0, $('sampler').offsetHeight + 4); S.l = parseFloat(c.paddingLeft) || 0;
   dpr = Math.min(Math.max(1, devicePixelRatio || 1), STAND[stand].s, Math.sqrt(1.9e6 / (W * H))); if (lens) lens.stand(STAND[stand].n, STAND[stand].g); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); scene.width = cv.width; scene.height = cv.height;
@@ -767,22 +786,22 @@ function resize() {
     G.stijl = GENRES.map((k, i) => ({ g: k, x: W * .5 + (i - (GENRES.length - 1) / 2) * Math.min(56, W * .104), y: my + [1, -2, 2, -1][i % 4], r: Math.min(13, W * .031) })); GENRES.forEach(k => cell(k, W * .5, my + 26 + vh * .43, W * .46, vh * .43)); cell(EIGEN, W * .5, my + 30 + vh * .97, W * .42, 22);
     const pR = Math.min(W * .225, usable * .13), cy = y0 + rowH * 2 + pR + 22; G.ring = { x: pR + 26, y: cy, r: pR };
     const sx = G.ring.x + pR + 46, sw = (W - 24 - sx) / 3; G.slid = [0, 1, 2, 3].map(i => ({ x: sx + sw * i, y0: cy - pR * .9 + [6, -5, 3, -2][i], y1: cy + pR * .72 + [0, 7, -4, 5][i] }));
-    const yb = bot - Math.min(40, W * .1), sy = (cy + pR + yb - 44) / 2 + 6; G.again = { x: W * .14, y: sy + 3, r: 19 }; G.dreun = { x: W * .5, y: sy - 3, r: Math.min(42, W * .1) };
+    const yb = bot - Math.min(40, W * .1), sy = (cy + pR + yb - 44) / 2 + 6; G.again = { x: W * .14, y: sy + 3, r: 19 }; G.dreun = { x: W * .5, y: sy - 3, r: Math.min(25, W * .062) }; 
     const pr = Math.min(28, W * .066), xs = [.09, .245, .755, .91]; G.pads = ['bouw', 'hak', 'gat', 'mond'].map((k, i) => ({ k, x: W * xs[i], y: yb - 4 + [4, -5, -3, 5][i], r: pr })); G.begin = { x: W * .405, y: yb - 1, r: Math.min(34, W * .079) }; G.stop = { x: W * .597, y: yb - 8, r: Math.min(35, W * .083) };
   } else {
     const rowH = usable * .53, vh = rowH - 34; G.stijl = GENRES.map((k, i) => ({ g: k, x: W * .5 + (i - (GENRES.length - 1) / 2) * Math.min(62, W * .056), y: y0 + 10 + [1, -3, 2, -1][i % 4], r: 14 })); GENRES.forEach(k => cell(k, W * .5, y0 + 30 + vh * .4, Math.min(W * .47, 760), vh * .4)); cell(EIGEN, W * .5, y0 + 30 + vh * .97, Math.min(W * .3, 380), 24);
     const py = y0 + rowH + usable * .235, pR = Math.min(usable * .168, W * .12); G.ring = { x: W * (W < 1200 ? .452 : .43), y: py, r: pR };
     const sx = G.ring.x + pR + 56, gap = Math.min(56, W * .045); G.slid = [0, 1, 2, 3].map(i => ({ x: sx + gap * i, y0: py - pR * .9 + [10, -6, 4, -9][i], y1: py + pR * .85 + [-4, 8, -7, 5][i] }));
     const pr = Math.min(34, usable * .07), px = W < 1200 ? pr * 2.4 + 8 : W * .12; G.pads = ['bouw', 'hak', 'gat', 'mond'].map((k, i) => ({ k, x: px + (i % 2 ? 1 : -1) * pr * 1.4 + [0, 6, 9, -3][i], y: py + (i > 1 ? 1 : -1) * pr * 1.32 + [4, -6, 2, 9][i], r: pr }));
-    G.dreun = { x: W * .838, y: py + usable * .145, r: Math.min(48, usable * .078) }; G.begin = { x: W * .785, y: py - usable * .045 + 6, r: Math.min(46, usable * .1, W * .045) }; G.stop = { x: W * .89, y: py - usable * .045 - 6, r: Math.min(52, usable * .112, W * .05) }; G.again = { x: G.stop.x + G.stop.r * 1.35, y: G.stop.y + G.stop.r * 1.12, r: Math.max(20, G.stop.r * .46) };
+    G.dreun = { x: W * .838, y: py + usable * .145, r: Math.min(29, usable * .05) }; G.begin = { x: W * .785, y: py - usable * .045 + 6, r: Math.min(46, usable * .1, W * .045) }; G.stop = { x: W * .89, y: py - usable * .045 - 6, r: Math.min(52, usable * .112, W * .05) }; G.again = { x: G.stop.x + G.stop.r * 1.35, y: G.stop.y + G.stop.r * 1.12, r: Math.max(20, G.stop.r * .46) };
   }
   place(0, 1);
 }
 function place(pt, e) {
   for (const k in G.cells) { const c = G.cells[k]; c.k = 1; c.x = c.hx; c.y = c.hy; }
   const doel = plekken(), zuig = ex.gat, bw = ex.bouw * buildU(now());
-  for (const s of shapes) {
-    const d = doel.get(s.pad ? s : s.type), c = G.cells[d ? beeldG() : EIGEN], lv = vis.layer(s), [da, db] = d || zij(s), wx = c.x + da * c.rx, wy = c.y + db * c.ry; if (e >= 1 || s.px === undefined) { s.px = wx; s.py = wy; } else { s.px += (wx - s.px) * e; s.py += (wy - s.py) * e; } const a = (s.px - c.x) / c.rx, b = (s.py - c.y) / c.ry; let x = c.x + a * c.rx + Math.sin(pt * .4 + s.n) * 2.5, y = c.y + b * c.ry - s.pitch / 12 * c.ry * .12 + Math.cos(pt * .33 + s.n * 2) * 3;
+  for (const s of elk) {
+    const d = doel.get(s.pad || s.deel ? s : s.type), c = G.cells[d ? beeldG() : EIGEN], lv = vis.layer(s), [da, db] = d || zij(s), wx = c.x + da * c.rx, wy = c.y + db * c.ry; if (e >= 1 || s.px === undefined) { s.px = wx; s.py = wy; } else { s.px += (wx - s.px) * e; s.py += (wy - s.py) * e; } const a = (s.px - c.x) / c.rx, b = (s.py - c.y) / c.ry; let x = c.x + a * c.rx + Math.sin(pt * .4 + s.n) * 2.5, y = c.y + b * c.ry - s.pitch / 12 * c.ry * .12 + Math.cos(pt * .33 + s.n * 2) * 3;
     if (zuig > .01 && s.g !== EIGEN && DRUMS[s.type]) { const dx = x - c.x, dy = y - c.y, h = zuig * (5 + .8 * Math.sin(pt * 2 + s.n)), f = 1 - zuig * .82; x = c.x + (dx * Math.cos(h) - dy * Math.sin(h)) * f; y = c.y + (dx * Math.sin(h) + dy * Math.cos(h)) * f; }      // het gat zuigt de drums naar binnen
     if (bw > .01 && s.g !== EIGEN) { y -= bw * c.ry * .5 * (.5 + .5 * Math.sin(s.n * 5)); x += Math.sin(pt * 37 + s.n * 9) * bw * 7; }
     if (gekS && gekS.s !== s && ex.vorm > .01 && s.g !== EIGEN) { const dx = x - gekS.s.x, dy = y - gekS.s.y, d = Math.hypot(dx, dy) || 1, f = ex.vorm * 60 * Math.exp(-d / 260); x += dx / d * f; y += dy / d * f; }
@@ -862,7 +881,7 @@ function achterDrop(pt, t) {           // wat er achter de vormen opengaat
   if (ex.mond > .02) { const praat = mouthT.some(q => now() >= q && now() < q + .12) ? 1 : 0, b = G.pads[3]; b.g = Math.max(praat, (b.g || 0) * .85); g.save(); g.globalAlpha = Math.min(1, ex.mond * 1.2); zet('lippen', c.x, c.y, c.ry * 1.15 * ex.mond, { sx: Math.min(1.7, c.rx / c.ry * .75), sy: .8 + b.g * .75 + .06 * Math.sin(pt * 9), rot: Math.sin(pt * 2.2) * .05, vlak: 14 + b.g * 16, k2: P[1] }); g.restore(); }
   if (ex.vorm > .02 && gekS) { const s = gekS.s, n = 10 + Math.round(gekS.v * 10); g.save(); g.translate(s.x, s.y); g.rotate(-pt * (.5 + gekS.v * 2)); for (let i = 0; i < n; i += 2) { const a = i / n * TAU, w = TAU / n / 2; g.globalAlpha = ex.vorm * .8; g.fillStyle = rgba(i % 4 ? kleurVan(s) : P[(i / 2) % P.length]); g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * W * 1.3, Math.sin(a - w) * W * 1.3); g.lineTo(Math.cos(a + w) * W * 1.3, Math.sin(a + w) * W * 1.3); g.closePath(); g.fill(); } g.restore(); }
 }
-function spat(x, y) { const P = VORM.palet[beeldG()], q = shapes.filter(s => s.g === beeldG()); for (let i = 0; i < 11; i++) { const a = Math.random() * TAU, v = 160 + Math.random() * 420, w = q[Math.random() * q.length | 0], z = w.type === 'stem' ? VORM.deel[MOND[w.g]] : werk[sleutel(w)].v; spatten.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, t: NOW, d: .7 + Math.random() * .6, r: 9 + Math.random() * 22, q: z, k: P[i % P.length], w: (Math.random() - .5) * 9 }); } if (spatten.length > 60) spatten.splice(0, spatten.length - 60); }
+function spat(x, y) { const P = VORM.palet[beeldG()], q = shapes.filter(s => s.g === beeldG()); for (let i = 0; i < 11; i++) { const a = Math.random() * TAU, v = 160 + Math.random() * 420, w = q[Math.random() * q.length | 0], z = werk[sleutel(w)].v; spatten.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, t: NOW, d: .7 + Math.random() * .6, r: 9 + Math.random() * 22, q: z, k: P[i % P.length], w: (Math.random() - .5) * 9 }); } if (spatten.length > 60) spatten.splice(0, spatten.length - 60); }
 function drawSpat(pt) { for (let i = spatten.length - 1; i >= 0; i--) { const q = spatten[i], e = pt - q.t; if (e > q.d) { spatten.splice(i, 1); continue; } g.save(); g.translate(q.x + q.vx * e, q.y + q.vy * e + 420 * e * e); g.rotate(q.w * e); teken(q.q, q.r * (1 - e / q.d), { k: q.k, effen: 1, gek: .4 }); g.restore(); } }
 function frame() {
   requestAnimationFrame(frame); tick();
@@ -871,7 +890,7 @@ function frame() {
   if (lens && q0.om > 1 && ++maatje.beurt % q0.om) { lensBeeld(pt, maatje.bu, true); return; }      // tussenbeeld: alleen schudden, golven en korrel; het tekenwerk blijft staan
   const raw = pt - (last || pt), dt = Math.min(.05, raw); last = pt; NOW = pt;
   const t = now(), k60 = dt * 60, ez = v => 1 - Math.pow(1 - v, k60);
-  for (const s of shapes) { const lv = vis.layer(s);
+  for (const s of elk) { const lv = vis.layer(s);
     while (lv.pq.length && lv.pq[0][0] <= t) { const v = lv.pq.shift()[1]; if (s.on) { lv.pulse = Math.max(lv.pulse, v); lv.hitAt = pt; lv.hits = (lv.hits || 0) + 1; if (KICKS[s.type]) { shake = Math.max(shake, .35 + s.size * .65); vis.sec(genres[s.g].cell).bump = 1; } } }
     lv.pulse *= Math.pow(s.type === 'akkoord' || s.type === 'bas' ? .93 : .82, k60); lv.tt += dt * (s.on && state === 'speelt' ? .25 + lv.pulse * 2.6 : .12); lv.stx *= Math.pow(.8, k60); lv.sty *= Math.pow(.8, k60); }
   shake *= Math.pow(.84, k60); fl = 0; for (let i = flashes.length - 1; i >= 0; i--) { const e = t - flashes[i][0]; if (e > 1.2) flashes.splice(i, 1); else if (e >= 0) fl = Math.max(fl, flashes[i][1] * Math.pow(1 - e / 1.2, 2)); }
@@ -889,7 +908,7 @@ function frame() {
   }
   if (want) foc.set = next; foc.v += (want - foc.v) * ez(.14);
   for (const [id, q] of links) { q.v += ((seen.has(id) ? q.want : 0) - q.v) * ez(.16); if (q.v < .02 && !seen.has(id)) links.delete(id); }
-  for (const s of shapes) s.hl += ((marked.has(s) ? 1 : 0) - s.hl) * ez(.18);
+  for (const s of elk) s.hl += ((marked.has(s) ? 1 : 0) - s.hl) * ez(.18);
   // camera: duikt naar het leidende genre, veert op de kick, kruipt dichterbij tijdens een opbouw
   const hd = head(), L = STYLE[key], bu = buildU(t), lead = G.cells[key], cz = 1 + shake * (.006 + gekte * .03) + bu * .09 + fl * .03 + gekte * .012;
   view.z += (cz - view.z) * ez(.4); view.x += (lead.x - view.x) * ez(.05); view.y += (lead.y - view.y) * ez(.05);
@@ -926,7 +945,7 @@ const snoise = s => s.on ? Math.max(0, s.filt - .5) * .9 + Math.max(0, s.edge - 
 function spot(x, y, r, b, n, w) { const k = map.width / W, X = ((x - view.x) * view.z + view.x) * k, Y = ((y - view.y) * view.z + view.y) * k, q = mg.createRadialGradient(X, Y, 0, X, Y, r * k), c = `${clamp(b, 0, 1) * 255 | 0},${clamp(n, 0, 1) * 255 | 0},${clamp(w, 0, 1) * 255 | 0}`; q.addColorStop(0, `rgba(${c},1)`); q.addColorStop(.68, `rgba(${c},1)`); q.addColorStop(1, `rgba(${c},0)`); mg.fillStyle = q; mg.beginPath(); mg.arc(X, Y, r * k, 0, TAU); mg.fill(); }
 function paintMap(bu) {
   mg.fillStyle = `rgb(${bu * 90 | 0},0,${bu * 60 | 0})`; mg.fillRect(0, 0, map.width, map.height);
-  for (const s of [...shapes].sort((a, b) => a.hl - b.hl || a.on - b.on)) if (zicht(s)) { const b = sblur(s), n = snoise(s); if (b > .01 || n > .01) spot(s.x, s.y, shapeR(s) * 1.9, b, n, s.edge * vis.layer(s).pulse * .3); }
+  for (const s of [...elk].sort((a, b) => a.hl - b.hl || a.on - b.on)) if (zicht(s)) { const b = sblur(s), n = snoise(s); if (b > .01 || n > .01) spot(s.x, s.y, shapeR(s) * 1.9, b, n, s.edge * vis.layer(s).pulse * .3); }
   const R = G.ring; spot(R.x, R.y, R.r * 1.5, 0, 0, 0); spot(R.x, R.y, R.r * .62, sel.filt < .5 ? (.5 - sel.filt) * 1.7 : 0, snoise(sel), sel.edge * .25);
   G.slid.forEach(b => spot(b.x, (b.y0 + b.y1) / 2, (b.y1 - b.y0) * .72, 0, 0, 0)); spot(G.slid[2].x, headY(2), 24, Math.max(0, .5 - sel.filt) * 1.5, Math.max(0, sel.filt - .5), 0);
   for (const b of [...G.pads, G.dreun, G.begin, G.stop, G.tempo, G.raw, G.again]) spot(b.x, b.y, b.r * 1.9, 0, 0, 0);
@@ -935,20 +954,19 @@ function paintMap(bu) {
   if (dim > .3) { mg.fillStyle = `rgb(${dim * 120 | 0},0,0)`; mg.fillRect(0, 0, map.width, map.height); mg.fillStyle = '#000'; mg.fillRect(0, map.height * .27, map.width, map.height * .26); }
 }
 // een vorm laat aan zichzelf zien hoe hij klinkt: groot = hard, stekelig = scherp, wazig = dicht, dun = filter open, spoken = galm
-const vormVan = s => { const q = g2 => s.type === 'stem' ? VORM.deel[MOND[g2]] : werk[g2 + '-' + (s.pad || s.type)].v; return s.g === mo.naar && mo.u < 1 ? tussen(q(mo.van), q(mo.naar), moVan(s)) : q(s.g); };
+const vormVan = s => { if (s.deel) return VORM.deel[DEELBEELD[s.deel]]; const q = g2 => werk[g2 + '-' + (s.pad || s.type)].v; return s.g === mo.naar && mo.u < 1 ? tussen(q(mo.van), q(mo.naar), moVan(s)) : q(s.g); };
 // groot = hard, stekelig = scherp, wazig = dicht, alleen lijn = dun, omtrekken eromheen = galm. Uit = een stille omtrek
 function drawShape(s, x, y, r, vast) {
   const lv = vis.layer(s), tw = s.g === mo.naar && mo.u < 1 ? vis.layer(byId(mo.van, s.type)) : null, P = Math.max(lv.pulse, tw ? tw.pulse : 0), aan = aanV(s) && (!run || volVan(s) > .01), q = vormVan(s), ty = s.type, gk = gekS && gekS.s === s && !vast ? ex.vorm : 0, dun = clamp((s.filt - .5) * 1.7, 0, .92), hap = ex.mond * (s.g === EIGEN ? 0 : 1);
   g.save(); g.translate(x + lv.stx * .45, y + lv.sty * .45); const d = Math.hypot(lv.stx, lv.sty); if (d > .5) { const u = Math.atan2(lv.sty, lv.stx), k = 1 + Math.min(1.9, d / (r * 1.8)); g.rotate(u); g.scale(k, 1 / Math.sqrt(k)); g.rotate(-u); }
   g.rotate(s.pitch / 12 * .3 + Math.sin(NOW * .4 + s.n) * .035 + (ty === 'tik' || ty === 'klap' ? ((lv.hits || 0) % 2 ? 1 : -1) * P * .16 : ty === 'perc' ? P * .3 : 0) + gk * Math.sin(NOW * 13) * .25); if (ty === 'melodie') g.translate(0, -P * r * .3);
-  const e = P * (DRUMS[ty] || ty === 'sample' ? .26 : .13) + ex.dreun * thump * .35; ty === 'kick' || ty === 'knal' ? g.scale(1 + e * 1.3, 1 + e * .5) : ty === 'bas' ? g.scale(1 - e * .4, 1 + e * 1.5) : ty === 'stem' ? g.scale(1 - P * .06, 1 + P * .45) : g.scale(1 + e, 1 + e);
+  const e = P * (DRUMS[ty] || ty === 'sample' || ty === 'deel' ? .26 : .13) + ex.dreun * thump * .35; ty === 'kick' || ty === 'knal' ? g.scale(1 + e * 1.3, 1 + e * .5) : ty === 'bas' ? g.scale(1 - e * .4, 1 + e * 1.5) : s.deel === 'vocal' ? g.scale(1 - P * .06, 1 + P * .45) : g.scale(1 + e, 1 + e);
   if (hap > .02) g.scale(1, 1 + hap * .35 * Math.sin(NOW * 15 + s.n * 4)); if (gk) g.scale(1 + gk * (.9 + .25 * Math.sin(NOW * 11)), 1 + gk * (.9 + .25 * Math.cos(NOW * 9))); if (ex.bouw > .01 && s.g !== EIGEN && !vast) { const u = ex.bouw * buildU(now()); g.scale(1 - u * .3, 1 + u * .9); }
   const basis = { leeft: s.n, rand: s.edge, gek: gk + ex.rauw * .25 };
-  if (!aan && !vast) { if (s.pad && !s.clip) bol(0, 0, r, 'rgba(255,255,255,.3)'); else teken(q, r, { ...basis, vul: s.pad ? .3 : .3, effen: !!s.pad, lijn: coachOn('aan') ? 3 : 1.8, lijnk: rgba(mixc(q.k, W3, .25), .8) }); g.restore(); return; }
+  if (!aan && !vast) { if (s.pad && !s.clip) bol(0, 0, r, 'rgba(255,255,255,.3)'); else teken(q, r, { ...basis, vul: s.pad ? .3 : .3, effen: !!s.pad || !!s.deel, lijn: coachOn('aan') ? 3 : 1.8, lijnk: rgba(mixc(q.k, W3, .25), .8) }); g.restore(); return; }
   if (s.room > .04) for (let j = 3; j; j--) { g.save(); g.scale(1 + j * .3 * s.room, 1 + j * .3 * s.room); g.globalAlpha = .7 * s.room / j + .1; teken(q, r, { ...basis, vul: 0, lijn: 2.2 }); g.restore(); }
   if (gk) for (let i = 0; i < 6; i++) { g.save(); g.rotate(i / 6 * TAU + NOW * 2); g.translate(r * 1.9 * gk, 0); g.globalAlpha = .9; teken(q, r * .45, { k: VORM.palet[beeldG()][i], effen: 1, gek: .5 }); g.restore(); }
   teken(q, r, { ...basis, vul: 1 - dun, lijn: dun > .05 ? 2.6 : 0, vlak: Math.max(0, s.edge - .3) * r * .4 + P * r * .16 + gk * r * .3 }); g.restore();
-  if (ty === 'stem' && s.stem) zet('narcis', x + r, y - r * .9, r * .42, { rot: Math.sin(NOW) * .2 });
 }
 // de sliert: één lijn door alles wat klinkt. Het kraaltje loopt met de maat mee
 function draad(P, u) { const n = P.length - 1, f = clamp(u, 0, 1) * n, i = Math.min(n - 1, f | 0), t = f - i, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(n, i + 2)]; return [0, 1].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t)); }
@@ -958,7 +976,7 @@ function drawCords(hd, pt) {
   if (hd !== null) { const m = P.length - 1, p = draad(P, (.5 + hd / 16 * (m - 1)) / m); bol(p[0], p[1], 7 + shake * 5, '#ffffff'); }
 }
 function drawVeld(hd, pt, t) {
-  for (const s of shapes) { if (!zicht(s) || [...ptr.values()].some(d => d.k === 'carry' && d.s === s)) continue; if (s.pad && !s.clip && !sleep && s !== sel) { bol(s.x, s.y, 3, 'rgba(255,255,255,.28)'); continue; }
+  for (const s of elk) { if (!zicht(s) || [...ptr.values()].some(d => d.k === 'carry' && d.s === s)) continue; if (s.pad && !s.clip && !sleep && s !== sel) { bol(s.x, s.y, 3, 'rgba(255,255,255,.28)'); continue; }
     const r = shapeR(s) * (1 + s.hl * .12); if (s.pad && !s.clip) { bol(s.x, s.y, sleep ? 9 : 6, 'rgba(255,255,255,.4)'); continue; } drawShape(s, s.x, s.y, r);
     if (s === sel && !(gekS && gekS.s === s)) { g.save(); g.translate(s.x, s.y); g.rotate(s.pitch / 12 * .3); g.scale(1.2, 1.2); teken(vormVan(s), r + 4, { vul: 0, lijn: 2, lijnk: '#fff', leeft: s.n, rand: .35 }); g.restore(); }
     if (dropsOn(s)) warc(s.x, s.y, r * 1.6 + 5, 0, TAU, 3, '#fff', s.n + 1); }
@@ -1012,7 +1030,7 @@ function drawRing(hd, pt) {          // het hart van de bediening: ritme buiteno
   }
   const q = R.r * .7; warc(R.x, R.y, q, PA(-12), PA(12), 4, 'rgba(255,255,255,.18)', 5); if (s.pitch) warc(R.x, R.y, q, Math.min(PA(0), PA(s.pitch)), Math.max(PA(0), PA(s.pitch)), 6, rgba(col), 5);
   fillBlob(...onArc(R, q, PA(0), 5), 3.5, 1, '#fff'); bead(...onArc(R, q, PA(s.pitch), 5), Math.max(10, R.r * .11), W3, 8);
-  if (lv.pulse > .05) glow(R.x, R.y, R.r * .6, col, lv.pulse * .5); drawShape({ ...s, pitch: 0, room: 0 }, R.x, R.y, s.type === 'stem' ? R.r * .17 : R.r * .17 + R.r * .19 * s.size, 1); if (s.type === 'stem') swap(pt);
+  if (lv.pulse > .05) glow(R.x, R.y, R.r * .6, col, lv.pulse * .5); drawShape({ ...s, pitch: 0, room: 0 }, R.x, R.y, R.r * .17 + R.r * .19 * s.size, 1);
 }
 const SL = ['size', 'edge', 'filt', 'room'], headY = i => lerp(G.slid[i].y1, G.slid[i].y0, sel[SL[i]]), stalk = (i, y) => G.slid[i].x + Math.sin(y / 29 + i * 1.9 + NOW * .6) * 5;
 const KNOP = ['bol', 'stekel', 'net', 'frame'];      // volume = bol, karakter = stekelbloem, filter = net, ruimte = frame
@@ -1041,7 +1059,7 @@ const PADBEELD = { bouw: 'vulkaan', hak: 'boek', gat: 'frame', mond: 'lippen' };
 function drawPads(pt, t) {
   G.pads.forEach(b => {
     const on = pads[b.k] > 0, r = b.r * (on ? 1.12 : 1), x = b.x, y = b.y, L = STYLE[key], n = PADBEELD[b.k], w = deel[n]; if (!w) return; if (on) glow(x, y, r * 2.2, L.glow, .6);
-    if (b.k === 'mond') { const p = mouthT.some(m => now() >= m && now() < m + .09) ? 1 : 0; b.p = Math.max(p, (b.p || 0) * .86); zet(n, x, y, r * .92, { sy: 1 + b.p * .6, sx: 1 - b.p * .06, vlak: on ? 6 : 2.5 }); if (knopStem) zet('narcis', x + r * .95, y - r * .6, r * .36, { rot: Math.sin(pt) * .2 }); }      // de narcis = hier praat jij
+    if (b.k === 'mond') { const p = mouthT.some(m => now() >= m && now() < m + .09) ? 1 : 0; b.p = Math.max(p, (b.p || 0) * .86); zet(n, x, y, r * .92, { sy: 1 + b.p * .6, sx: 1 - b.p * .06, vlak: on ? 6 : knopStem ? 2.5 : 0, a: knopStem ? 1 : .35 }); }      // zonder vocal is de mond bleek
     else if (b.k === 'bouw') { const u = buildU(t); zet(n, x + (on ? Math.sin(pt * 40) * u * 3 : 0), y, r * (.95 + u * .4), { sy: 1 + u * .3, vlak: on ? 5 + u * 9 : 2.5 }); }
     else if (b.k === 'hak' && on) { const tik = pt * T.bpm / 15 | 0; for (let i = 3; i >= 0; i--) zet(n, x + (i - 1.5) * r * .5, y + Math.sin(i * 4 + tik * 2.3) * r * .4, r * .85, { vlak: 4 }); }
     else zet(n, x, y, r * (G.tall && b.k === 'hak' ? .8 : .95), { rot: b.k === 'gat' ? Math.sin(pt * .5) * .08 : 0, vlak: on ? 6 : 2.5 });
@@ -1128,22 +1146,22 @@ function hit(x, y) {
   if (near(G.again, x, y, G.again.r * 1.35)) return { k: 'opnieuw' };
   if (near(G.begin, x, y, G.begin.r * 1.15)) return { k: 'begin' };
   if (near(G.stop, x, y, G.stop.r * 1.15)) return { k: 'stop' };
-  if (near(G.dreun, x, y, G.dreun.r * 1.25)) return { k: 'dreun' };
+  if (near(G.dreun, x, y, Math.max(30, G.dreun.r * 1.25))) return { k: 'dreun' };
   for (const b of G.pads) if (near(b, x, y, b.r * 1.25)) return { k: 'pad', p: b.k };
   if (near(G.tempo, x, y, G.tempo.r * 1.4)) return { k: 'tempo', b: G.tempo }; if (near(G.raw, x, y, G.raw.r * 1.4)) return { k: 'raw', b: G.raw };
   for (const b of G.stijl) if (near(b, x, y, G.tall ? Math.max(24, W * .054) : 28) && G.stijl.every(q => Math.abs(q.x - x) >= Math.abs(b.x - x))) return { k: 'stijl', g: b.g };
   const R = G.ring, d = Math.hypot(x - R.x, y - R.y);
-  if (sel.type === 'stem' && d < R.r * .48) return { k: 'wissel' };
   if (sel.type === 'melodie' && d < R.r * 1.27) return d < R.r * .36 ? { k: 'wissel' } : { k: 'teken', s: sel };
   if (d < R.r * .48) return { k: 'speel' }; if (d < R.r * .84) return { k: 'toon', b: R }; if (d < R.r * 1.22) return { k: 'stap', i: Math.round(((Math.atan2(y - R.y, x - R.x) + Math.PI / 2) / TAU * 16 + 16)) % 16 };
   for (let i = 0; i < 4; i++) { const b = G.slid[i]; if (Math.abs(x - b.x) < 21 && y > b.y0 - 20 && y < b.y1 + 42) return { k: 'schuif', i }; }
-  let best = null, bd = 1e9; for (const s of shapes) { if (!zicht(s)) continue; const q = Math.hypot(x - s.x, y - s.y); if (s.pad && !s.clip && !sleep) continue; if (q < (s.pad && !s.clip ? 20 : extra(s) ? 22 : Math.max(24, shapeR(s) * 1.35)) && q < bd) { bd = q; best = s; } } if (best) return { k: 'shape', s: best };
+  let best = null, bd = 1e9; for (const s of elk) { if (!zicht(s)) continue; const q = Math.hypot(x - s.x, y - s.y); if (s.pad && !s.clip && !sleep) continue; if (q < (s.pad && !s.clip ? 20 : extra(s) ? 22 : Math.max(24, shapeR(s) * 1.35)) && q < bd) { bd = q; best = s; } } if (best) return { k: 'shape', s: best };
   { const c = G.cells[beeldG()], e = G.cells[EIGEN]; if (Math.abs(x - c.x) < c.rx * 1.06 && y > c.y - c.ry * 1.1 && y < e.y + 30) return { k: 'cell', g: beeldG() }; }
   return { k: 'leeg' };
 }
 function rhythm(to, steps) { const old = to.pat, h = hitChar(to), sc = [0, 2, 4, 2, 1, 3]; let n = 0; to.pat = Array.from({ length: 16 }, (_, i) => !steps(i) ? '.' : note(old[i]) && old[i] !== 'p' ? old[i] : to.type === 'melodie' ? String(sc[n++ % 6]) : h); if (to.type === 'melodie') { to.eigen = true; to.mijn = [...to.pat]; to.tune = 6; } vis.layer(to).pulse = 1; }
-function toggleStep(s, i, on) { if (s.type === 'sample') { s.pat[i] = on ? hitChar(s) : '.'; s.auto = false; return; } s.pat[i] = on ? (DIRS[s.g].pat[s.type] ? (DIRS[s.g].pat[s.type][1][i] !== '.' ? DIRS[s.g].pat[s.type][1][i] : hitChar(s)) : (DIRS[s.g].mel[1][i] !== '.' ? DIRS[s.g].mel[1][i] : String([0, 2, 4, 1][i % 4]))) : '.'; }
+function toggleStep(s, i, on) { if (s.deel) { s.pat[i] = on ? 'x' : '.'; return; } if (s.type === 'sample') { s.pat[i] = on ? hitChar(s) : '.'; s.auto = false; return; } s.pat[i] = on ? (DIRS[s.g].pat[s.type] ? (DIRS[s.g].pat[s.type][1][i] !== '.' ? DIRS[s.g].pat[s.type][1][i] : hitChar(s)) : (DIRS[s.g].mel[1][i] !== '.' ? DIRS[s.g].mel[1][i] : String([0, 2, 4, 1][i % 4]))) : '.'; }
 function playNow() {                 // met de hand meespelen: klinkt meteen en komt in het ritme
+  if (sel.deel) { deelTik(sel); return; }
   wake(); if (!run) openUp(); const s = klinkt(sel), t = now() + .005; if (s.type === 'sample' && !s.clip) return; if (!s.on) setOn(s, true);
   if (run && !run.over && run.times.length) {
     const sd = 15 / T.bpm, l = run.times[run.times.length - 1], abs = Math.max(0, Math.round(l[1] + (t - l[0]) / sd)); toggleStep(s, abs % 16, true); if (abs > l[1]) s.skip = abs;
@@ -1173,18 +1191,23 @@ function preview(s) {                // buiten de jam: laat het deuntje één ke
   clearTimeout(pvTimer); pvI = -1; if (!s || run) return; let i = 0;
   const go = () => { if (run || i > 15) { pvI = -1; return; } pvI = i; if (note(s.pat[i])) fire(s, s.pat[i], i, 0, now() + .01, 15 / T.bpm); i++; pvTimer = setTimeout(go, 15000 / T.bpm); }; go();
 }
-function nextTune(s) { if (s.type === 'stem') { if (!run) { setOn(s, true); sayNow(s.g, s); } else if (!s.on) setOn(s, true); else { drop(s.v, now()); s.v = null; } return; }
+function nextTune(s) {
   const l = [...TUNES[s.g], ...(s.mijn ? [s.mijn] : [])]; s.tune = ((s.tune || 0) + 1) % l.length; s.pat = [...l[s.tune]]; s.eigen = s.tune === 6; vis.layer(s).pulse = 1; ready(s); preview(s); }
 function ready(s) { wake(); if (!run) openUp(); if (!aanV(s)) setOn(s, true); }
 const angle = (b, x, y) => Math.atan2(y - b.y, x - b.x);
 const setP = (s, key2, v) => { s[key2] = clamp(v, key2 === 'size' ? .05 : 0, 1); apply(s); };
 const letGo = p => { if (p === 'mond' && pads.mond === 1 && run) { const w = setInterval(() => { if (pads.mond !== 1) { pads.mond = 0; clearInterval(w); } }, 30); } else pads[p] = 0; if (p === 'gat' && K.ac) applyAll(); };   // een tikje op de mond wacht op de tel
-const press = p => { pads[p] = 1; if (p === 'mond') do1('mond'); if (p === 'mond' && !run) sayNow(); if (p === 'gat' && K.ac) applyAll(); };
+const press = p => {
+  if (p === 'mond' && !knopStem) { if (!run) BEGIN.open('vocal'); else SAMPLER.zeg('De mond is nog leeg. Tik onderin op vocal en neem iets op of laad iets in.', 5); return; }
+  pads[p] = 1; if (p === 'mond') do1('mond'); if (p === 'mond' && !run) sayNow(); if (p === 'gat' && K.ac) applyAll(); };
 let empties = [];
 cv.addEventListener('pointerdown', e => {
   if (state === 'klaar' || state === 'sluit') return; try { cv.setPointerCapture(e.pointerId); } catch (x) {}
   const [x, y] = unview(e.clientX, e.clientY), h = hit(x, y), d = { ...h, x, y, sx: x, sy: y, moved: false }; ptr.set(e.pointerId, d);
-  if (h.k === 'pad') press(h.p);
+  if (h.k === 'pad') {
+    press(h.p); if (h.p === 'mond' && knopStem) d.wacht = setTimeout(() => {      // de mond vasthouden = dezelfde vocal herhalen, terugspoelen of scratchen
+      if (ptr.get(e.pointerId) !== d || !knopStem || run && run.pauze) return; const s = deelVan.vocal, k = knopV, van = k && now() > k.van ? Math.min((now() - k.van) * k.rate, knopStem.heel.duration * (k.rate || 1) - .12) : 0; d.gek = d.mond = true; d.gx = d.x; d.gy = d.y; d.los = !s.on; pads.mond = 0; hush(now()); gekAan(s, Math.max(0, van)); }, 330);
+  }
   else if (h.k === 'dreun') { do1('dreun'); dreunTap(); }
   else if (h.k === 'speel') playNow();
   else if (h.k === 'wissel') nextTune(sel);
@@ -1202,7 +1225,7 @@ cv.addEventListener('pointermove', e => {
   const d = ptr.get(e.pointerId), [x, y] = unview(e.clientX, e.clientY);
   if (!d) { const h = state === 'klaar' ? { k: 'leeg' } : hit(x, y); hover = e.pointerType === 'touch' ? null : h; oog.w = clamp(e.clientX / W * 2 - 1, -1, 1); cv.style.cursor = h.k === 'leeg' ? 'default' : h.k === 'teken' ? 'crosshair' : ['toon', 'tempo', 'raw', 'shape'].includes(h.k) ? 'grab' : 'pointer'; return; }
   const dx = x - d.sx, dy = y - d.sy, dist = Math.hypot(dx, dy); if (dist > 6) d.moved = true;
-  if (d.gek) { if (gekS) { gekS.v = clamp(.5 - (y - d.gy) / 180, 0, 1); gekS.p = clamp((x - d.gx) / 14, -12, 12); } d.x = x; d.y = y; return; }
+  if (d.gek) { if (gekS) { gekS.v = clamp(.5 - (y - d.gy) / 180, 0, 1); gekS.p = clamp((x - d.gx) / clamp((x > d.gx ? W - d.gx : d.gx) / 5, 5, 14), -12, 12); } d.x = x; d.y = y; return; }
   if (d.k === 'teken') pen(d, x, y);
   else if (d.k === 'stap') { const h = hit(x, y); if (h.k === 'stap' && h.i !== d.li) { d.li = h.i; toggleStep(sel, h.i, d.on); } }
   else if (d.k === 'toon' || d.k === 'tempo' || d.k === 'raw') {
@@ -1223,8 +1246,9 @@ cv.addEventListener('pointermove', e => {
 function naarStijl(g2) { if (run && !run.over && !run.pauze) pending = pending === g2 || (g2 === beeldG()) ? null : g2; else if (run && run.pauze) pending = g2 === beeldG() ? null : g2; else takeover(g2); }
 function up(e) {
   const d = ptr.get(e.pointerId); if (!d) return; ptr.delete(e.pointerId); const gone = e.type === 'pointercancel';
-  clearTimeout(d.wacht); if (d.gek) { gekUit(); return; } if (d.k === 'pad') { letGo(d.p); return; }
+  clearTimeout(d.wacht); if (d.gek) { gekUit(); if (d.mond && d.los) laagWeg('vocal', now(), .03); return; } if (d.k === 'pad') { letGo(d.p); return; }
   if (gone) return;
+  if (d.k === 'shape' && d.s && d.s.deel && !d.moved) { if (!d.s.on || d.was) deelTik(d.s); return; }      // net als een sample: de eerste tik kiest hem, de volgende zet hem uit
   if (d.k === 'shape' && d.s) zelf(d.s);
   if (d.k === 'shape' && !d.moved && run && !run.pauze && aanV(d.s) && !alleen()) { const k = d.s.g === EIGEN ? 'sample' : 'beat'; if (M[k] < .02) { M.doel[k] = 1; return; } }
   if (d.k === 'stap' || d.k === 'teken') do1('stap'); else if (d.k === 'schuif') do1('schuif'); else if (d.k === 'shape' && d.moved) do1('vorm'); else if (d.k === 'stijl') do1('genre');
@@ -1234,14 +1258,14 @@ function up(e) {
   else if (d.k === 'opnieuw' && !d.moved) run && run.neemt ? naarOpzet() : reload();
   else if (d.k === 'terug') { state = 'klaar'; strip = take.strip || strip; $('klaar').hidden = false; }
   else if (d.k === 'shape' && !d.moved && alleen() && !run.pauze && (d.s.type !== 'sample' || d.s.clip)) { const s = d.s, zit = run.stuk.in.has(rol(s)) && aanV(s); if (!zit && !aanV(s)) setOn(s, true); erin(s, !zit); do1('aan'); }
-  else if (d.k === 'shape' && !d.moved) { if (d.s.type === 'sample') { if (!d.s.clip) return; if (stil()) hoor(d.s); if (!d.s.on) setOn(d.s, true); else if (d.was) setOn(d.s, false); } else if (!aanV(d.s)) { setOn(d.s, true); do1('aan'); if (d.s.type === 'stem' && !run) sayNow(d.s.g, d.s); } else if (d.was) { setOn(d.s, false); if (d.s.type === 'stem' && !run && K.ac) hush(now()); } }
+  else if (d.k === 'shape' && !d.moved) { if (d.s.type === 'sample') { if (!d.s.clip) return; if (stil()) hoor(d.s); if (!d.s.on) setOn(d.s, true); else if (d.was) setOn(d.s, false); } else if (!aanV(d.s)) { setOn(d.s, true); do1('aan'); } else if (d.was) { setOn(d.s, false); } }
   else if (d.k === 'stijl' && !d.moved) naarStijl(d.g);
   else if (d.k === 'cell' && !d.moved) spat(d.x, d.y);
   else if (d.k === 'cell' && d.as === 'x' && Math.abs(d.x - d.sx) > 70) { do1('genre'); naarStijl(GENRES[(GENRES.indexOf(beeldG()) + (d.x < d.sx ? 1 : GENRES.length - 1)) % GENRES.length]); }      // vegen = volgende stijl
   else if (d.k === 'carry') {
     const src = i => note(d.s.pat[i]), to = d.to;
     if (to && to.k === 'ring') {}
-    else if (to && to.k === 'shape' && to.s !== d.s) { rhythm(to.s, src); if (!to.s.on) setOn(to.s, true); sel = to.s; }
+    else if (to && to.k === 'shape' && to.s !== d.s) { rhythm(to.s, src); if (!to.s.on && !to.s.deel) setOn(to.s, true); sel = to.s; }
     else if (to && to.k === 'stijl') { if (d.s && to.g !== d.s.g && d.s.g !== EIGEN) { const o = byId(to.g, d.s.type); rhythm(o, src); } }   // dezelfde rol in het andere genre krijgt het ritme
     else if (to && to.k === 'cell') {}
     else if (!to && d.s) setOn(d.s, false);
@@ -1280,7 +1304,7 @@ for (const k in deel) kleinBeeld(k);
 fresh = snap(); { const g = anderBegin(); vers(g); mo = { van: g, naar: g, u: 1 }; key = g; T.dir = g; T.bpm = bpm0; versSnap = snap(); } resize(); setInterval(tick, 25); requestAnimationFrame(frame);
 function hoor(s, i = 0) { if (!s.clip) return; wake(); if (!run) openUp(); const q = { ...s, laatst: hoor.n }; if (s.lus && s.lus.buf) Object.assign(q, { clip: { buf: s.lus.buf }, a: 0, b: s.lus.buf.duration, sl: 1 }); speel(q, i.toString(36), now() + .01, clamp(s.edge, 0, 1), { drum: run && run.pauze ? K.out : master.drum }); hoor.n = q.laatst; vis.layer(s).pulse = 1; }      // even luisteren, los van het ritme
 let L1 = null;
-window.LIVE = { K, EIGEN, C, clamp, hoor, setOn(s, on, t) { setOn(s, on, t); if (on) erin(s); }, stukKleur, kleurVan, werk, sleutel, resize, wake() { wake(); return recReady; }, padden: shapes.filter(s => s.pad), kies(s) { sel = s; }, getint, deel, raak: (x, y) => hit(...unview(x, y)), sleep(x, y, to) { if (x === null) { sleep = null; return; } const p = unview(x, y); sleep = { x: p[0], y: p[1], to }; }, slaan(s) { vis.layer(s).pulse = 1; }, get stand() { return stand; }, set stand(v) { stand = v; resize(); }, fx, flits, vlieg, get mix() { return run && run.mix; }, get mo() { return mo; }, ex, naarStijl, invallen, mee, rij, get gek() { return gekS; }, get gekte() { return gekte; }, spat, get state() { return state; }, get take() { return take; }, get run() { return run; }, get stil() { return stil(); }, pauze, verder, deck, mengStand, mengZet, mengVloei, M, reload, get plan() { return plan; }, stukHand, stukBeat, stukVanzelf, finish, get stuk() { return run && run.stuk; }, get wil() { return run && (run.wilOutro ? 'outro' : run.wilLaag ? run.wilLaag : run.wilIntro ? run.eerst || 'intro' : null); }, laag(d = 'intro') { if (!run || run.wilOutro || run.wilIntro || run.stuk && !run.stuk.los) return false; run.wilLaag = run.wilLaag === d ? false : d; return true; },
+window.LIVE = { K, delen, deelVan, deelTik, gekAan, gekUit, EIGEN, C, clamp, hoor, setOn(s, on, t) { setOn(s, on, t); if (on) erin(s); }, stukKleur, kleurVan, werk, sleutel, resize, wake() { wake(); return recReady; }, padden: shapes.filter(s => s.pad), kies(s) { sel = s; }, getint, deel, raak: (x, y) => hit(...unview(x, y)), sleep(x, y, to) { if (x === null) { sleep = null; return; } const p = unview(x, y); sleep = { x: p[0], y: p[1], to }; }, slaan(s) { vis.layer(s).pulse = 1; }, get stand() { return stand; }, set stand(v) { stand = v; resize(); }, fx, flits, vlieg, get mix() { return run && run.mix; }, get mo() { return mo; }, ex, naarStijl, invallen, mee, rij, get gek() { return gekS; }, get gekte() { return gekte; }, spat, get state() { return state; }, get take() { return take; }, get run() { return run; }, get stil() { return stil(); }, pauze, verder, deck, mengStand, mengZet, mengVloei, M, reload, get plan() { return plan; }, stukHand, stukBeat, stukVanzelf, finish, get stuk() { return run && run.stuk; }, get wil() { return run && (run.wilOutro ? 'outro' : run.wilLaag ? run.wilLaag : run.wilIntro ? run.eerst || 'intro' : null); }, laag(d = 'intro') { if (!run || run.wilOutro || run.wilIntro || run.stuk && !run.stuk.los) return false; run.wilLaag = run.wilLaag === d ? false : d; return true; },
   mondUit() { pads.mond = 0; hush(now()); }, mondTik(aan) { if (aan) press('mond'); else letGo('mond'); }, toon: () => ({ root: grondtoon(DIRS[key]), scale: [...DIRS[key].scale] }), zetVocal(q) { knopStem = q; }, get vocal() { return knopStem; },
-  luister(q) { wake(); if (!run) openUp(); if (L1) { L1.g.gain.setTargetAtTime(0, now(), .01); L1 = null; } if (!q) return 0; const r = K.buses(), B = { music: K.out, rev: r.rev, dly: r.dly }, t = now() + .03; if (q.fx) { L1 = zegEigen(q, B, t, 0); return q.buf.duration; } const n = K.ac.createBufferSource(), g = K.ac.createGain(), b = q.lus ? q.lus.buf : q.heel; n.buffer = b; g.gain.value = q.lus ? q.lus.vol : q.vol; n.connect(g); g.connect(K.out); n.start(t); L1 = { g }; return b.duration; }, volgSample, wieLeidt, get leidt() { return leidt; }, stemOp, get stemmen() { return !!knopStem || shapes.some(s => s.stem); }, stemmenWeg() { stemOp('mond', null); for (const s of shapes) if (s.stem) stemOp(s, null); }, get key() { return key; }, get sel() { return sel; }, get rec() { return rec; }, T, shapes, G, pads, genres, level: BOUWER.level, begin, finish, opnemen, vlag, restart, naarOpzet, neerzet, zetNeer, eerste, get opzet() { return opzet; }, get opzetKlaar() { return opzetKlaar(); }, get begint() { return begintMet; }, set begint(v) { begintMet = v; }, dirty, view, foc, links, get coach() { return coach; }, get vox() { return vox; }, mouthT, now, dreunTap, get dreunOn() { return dreunOn; } };   // om te testen
+  luister(q) { wake(); if (!run) openUp(); if (L1) { L1.g.gain.setTargetAtTime(0, now(), .01); L1 = null; } if (!q) return 0; const r = K.buses(), B = { music: K.out, rev: r.rev, dly: r.dly }, t = now() + .03; if (q.fx) { L1 = zegEigen(q, B, t); return q.buf.duration; } const n = K.ac.createBufferSource(), g = K.ac.createGain(), b = q.lus ? q.lus.buf : q.heel; n.buffer = b; g.gain.value = q.lus ? q.lus.vol : q.vol; n.connect(g); g.connect(K.out); n.start(t); L1 = { g }; return b.duration; }, volgSample, wieLeidt, get leidt() { return leidt; }, get stemmen() { return !!knopStem; }, stemmenWeg() { if (K.ac) hush(now()); knopStem = null; }, get key() { return key; }, get sel() { return sel; }, get rec() { return rec; }, T, shapes, G, pads, genres, level: BOUWER.level, begin, finish, opnemen, vlag, restart, naarOpzet, neerzet, zetNeer, eerste, get opzet() { return opzet; }, get opzetKlaar() { return opzetKlaar(); }, get begint() { return begintMet; }, set begint(v) { begintMet = v; }, dirty, view, foc, links, get coach() { return coach; }, mouthT, now, dreunTap, get dreunOn() { return dreunOn; } };   // om te testen
 })();

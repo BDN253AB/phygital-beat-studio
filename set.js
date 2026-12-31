@@ -42,10 +42,9 @@ function stuk(clip, a, b) {            // van een heel nummer gaat alleen het ge
   const uit = K.ac.createBuffer(clip.buf.numberOfChannels, n, sr); for (let c = 0; c < uit.numberOfChannels; c++) uit.copyToChannel(clip.buf.getChannelData(c).subarray(i, i + n), c); kort.set(clip.buf, { sl, buf: uit }); return [uit, i / sr];
 }
 function maak() {
-  const o = L.run && L.run.neemt && L.opzet ? L.opzet : L.neerzet(), J = { soort: 'phygital-set', versie: 1, stand: o, vakken: {}, pads: {}, stemmen: {} }, F = [];
+  const o = L.run && L.run.neemt && L.opzet ? L.opzet : L.neerzet(), J = { soort: 'phygital-set', versie: 1, stand: o, vakken: {}, pads: {} }, F = [];
   for (const [d, v] of Object.entries(B.V)) if (v.clip) { const [b, van] = stuk(v.clip, v.a0, v.b0); F.push([d + '.wav', b]); J.vakken[d] = { naam: v.clip.naam, a: v.a0 - van, b: v.b0 - van }; if (d === 'vocal') Object.assign(J.vakken[d], { fx: { ...v.fx }, eind: { ...v.eind } }); }
   L.padden.forEach((s, i) => { if (!s.clip) return; const [b, van] = stuk(s.clip, Math.min(s.a, s.va), Math.max(s.b, s.vb)), f = `sample-${i + 1}.wav`; F.push([f, b]); J.pads[s.id] = { f, naam: s.clip.naam, a: s.a - van, b: s.b - van, va: s.va - van, vb: s.vb - van, lus: s.lus ? { M: s.lus.M, stappen: s.lus.stappen, dur: s.lus.dur, van: s.lus.van - van } : null }; });
-  L.shapes.forEach(s => { if (!s.stem) return; if (s.stem === B.V.vocal.q) { J.stemmen[s.id] = 'vocal'; return; } const f = `stem-${s.g}.wav`; F.push([f, s.stem.buf]); J.stemmen[s.id] = { f, klank: s.stem.klank, vol: s.stem.vol }; });
   return { J, F };
 }
 /* ---------- een set terugzetten ---------- */
@@ -54,12 +53,11 @@ async function terug(J, haal) {
   if (J.soort !== 'phygital-set') throw new Error('geen set'); bezig = true;
   try {
     L.wake(); if (L.run) L.run.neemt ? L.naarOpzet() : L.restart(); const geluid = async f => { const u = await haal(f); if (!u) throw new Error('mist ' + f); return unwav(u); };
-    const klaar = []; for (const d of ['intro', 'vocal', 'outro']) if (J.vakken[d]) klaar.push([d, await geluid(d + '.wav')]); const pd = []; for (const [id, p] of Object.entries(J.pads)) pd.push([id, p, await geluid(p.f)]); const st = []; for (const [id, q] of Object.entries(J.stemmen || {})) st.push([id, q === 'vocal' ? q : { buf: await geluid(q.f), klank: q.klank, vol: q.vol }]);      // eerst alles lezen: een kapot bestand laat staan wat er stond
-    for (const s of L.shapes) { L.setOn(s, false); s.stem = null; if (s.pad) Object.assign(s, { clip: null, lus: null, laatst: null, a: 0, b: 0, sl: 1, kies: 0, auto: true, mixNr: (s.mixNr || 0) + 1, pat: Array(16).fill('.') }); } for (const d in B.V) B.wis(d);
+    const klaar = []; for (const d of ['intro', 'vocal', 'outro']) if (J.vakken[d]) klaar.push([d, await geluid(d + '.wav')]); const pd = []; for (const [id, p] of Object.entries(J.pads)) pd.push([id, p, await geluid(p.f)]);      // eerst alles lezen: een kapot bestand laat staan wat er stond
+    for (const s of L.shapes) { L.setOn(s, false); if (s.pad) Object.assign(s, { clip: null, lus: null, laatst: null, a: 0, b: 0, sl: 1, kies: 0, auto: true, mixNr: (s.mixNr || 0) + 1, pat: Array(16).fill('.') }); } for (const d in B.V) B.wis(d);
     L.zetNeer(J.stand);
     for (const [d, buf] of klaar) { const q = J.vakken[d]; if (d === 'vocal') { Object.assign(B.V.vocal.fx, q.fx); Object.assign(B.V.vocal.eind, q.eind); B.fxToon(); B.eindToon(); } await B.zet(d, S.clipVan(buf, q.naam), q.a, Math.min(q.b, buf.duration)); L.T.bpm = J.stand.bpm; }
     for (const [id, p, buf] of pd) { const s = L.shapes.find(x => x.id === id); Object.assign(s, { clip: S.clipVan(buf, p.naam), a: p.a, b: Math.min(p.b, buf.duration), va: Math.max(0, p.va), vb: Math.min(p.vb, buf.duration), lus: p.lus ? { ...p.lus, buf: null, vol: 1 } : null }); }
-    for (const [id, q] of st) L.shapes.find(x => x.id === id).stem = q === 'vocal' ? B.V.vocal.q : q;
     L.zetNeer(J.stand); for (const [id] of pd) { const s = L.shapes.find(x => x.id === id); if (s.lus) await S.rek(s); } B.begintToon(); S.leidKnop(); vorige = null; onthoud = true;
   } finally { bezig = false; }
 }

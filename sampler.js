@@ -58,21 +58,16 @@ async function mix(s, hoorbaar) {
     zeg(volgt ? `Ingemixt: de beat gaat van ${f(oud)} naar ${f(M.bpm)} bpm, ${maat}` : M.beat ? `Ingemixt: sample van ${f(M.bpm)} naar ${f(L.T.bpm)} bpm, ${maat}` : `Ingemixt: geen vast tempo gehoord, begint op de tel, ${maat}`, 5); if (hoorbaar && L.stil) L.hoor(s);
   } catch (e) { zeg('Inmixen lukt niet met dit stuk.', 6); s.lus = null; }
 }
-function stem(naar, clip, a, b) {       // ingesproken tekst op een mond: stilte ervoor weg, even hard als de rest
-  const ch = knip(clip.buf, a, Math.min(b, a + 20)), sr = clip.buf.sampleRate, B = Math.round(sr * .02), n = Math.floor(ch[0].length / B), E = new Float32Array(n); let top = 0, piek = 0;
-  for (let i = 0; i < n; i++) { let e = 0; for (let j = i * B; j < (i + 1) * B; j++) { const v = ch[0][j]; e += v * v; piek = Math.max(piek, Math.abs(v)); } E[i] = Math.sqrt(e / B); top = Math.max(top, E[i]); }
-  if (top < .002) { zeg('Hier hoor ik geen stem in.'); return; }
-  let i0 = 0, i1 = n - 1; while (E[i0] < top * .12) i0++; while (E[i1] < top * .05) i1--; const van = Math.max(0, i0 * B - Math.round(.012 * sr)), tot = Math.min(ch[0].length, (i1 + 3) * B), F = Math.round(.006 * sr), buf = K.ac.createBuffer(ch.length, tot - van, sr);
-  ch.forEach((c, k) => { const d = c.slice(van, tot); for (let i = 0; i < F && i < d.length; i++) { d[i] *= i / F; d[d.length - 1 - i] *= i / F; } buf.copyToChannel(d, k); });
-  let som = 0, m = 0; for (const e of E) if (e > top * .15) { som += e * e; m++; } const klank = []; for (let i = i0; i <= i1; i++) if (E[i] > top * .25 && (i === i0 || E[i] > (E[i - 2] || 0) * 1.35) && (!klank.length || (i - i0) * .02 - klank[klank.length - 1] > .11)) klank.push((i - i0) * .02);
-  L.stemOp(naar, { buf, klank, vol: Math.min(clamp(.24 / Math.sqrt(som / (m || 1)), .2, 6), 1.2 / piek) }); zeg(naar === 'mond' ? 'Jouw stem zit op de mond. Druk erop, hij begint op de tel.' : 'Deze mond zegt nu jouw tekst, elke keer op de eerste tel.', 5);
-}
 async function rek(s) {                 // buffer op maat voor dit tempo en deze toonhoogte
   const l = s.lus, bpm = L.T.bpm, toon = s.pitch, f = Math.pow(2, toon / 12), sr = s.clip.buf.sampleRate, uit = Math.round(l.stappen * 15 / bpm * sr * f); if (l.bezig) return; l.bezig = true;
   try { const vast = !l.M.beat && !l.M.past, wens = vast ? Math.round(l.dur * sr * f) : uit, r = await vraag('rek', { ch: knip(s.clip.buf, l.van, l.van + l.dur + .2), sr, a: 0, dur: l.dur, uit: Math.min(wens, uit) }); if (s.lus !== l) return;
     const buf = K.ac.createBuffer(r.out.length, uit, sr); r.out.forEach((c, i) => buf.copyToChannel(c, i)); l.buf = buf; l.bpm = bpm; l.toon = toon; l.vol = Math.min(clamp(.2 / (r.rms || .2), .2, 4), 1.1 / (r.top || 1)); } finally { l.bezig = false; }
 }
-setInterval(() => { for (const s of [...L.padden, L.deck.intro, L.deck.outro]) if (s && s.lus && s.lus.buf && !s.lus.bezig && (s.lus.bpm !== L.T.bpm || s.lus.toon !== s.pitch)) rek(s).catch(() => {}); }, 120);
+/* een gesproken intro, vocal of outro in een andere toon: even lang, alleen hoger of lager */
+async function hoog(q, toon) {
+  if (q.hBezig) return; q.hBezig = true; try { if (!toon) { q.hoog = null; q.hToon = 0; return; } const b = q.heel, sr = b.sampleRate, ch = Array.from({ length: b.numberOfChannels }, (_, i) => b.getChannelData(i).slice()), r = await vraag('rek', { ch, sr, a: 0, dur: b.duration, uit: Math.round(b.length * Math.pow(2, toon / 12)) }), u = K.ac.createBuffer(r.out.length, r.out[0].length, sr); r.out.forEach((c, i) => u.copyToChannel(c, i)); q.hoog = u; q.hToon = toon; } finally { q.hBezig = false; }
+}
+setInterval(() => { for (const k in L.deck) { const q = L.deck[k], toon = L.deelVan[k].pitch; if (!q) continue; q.pitch = toon; if (!q.lus && q.heel && (q.hToon || 0) !== toon) hoog(q, toon).catch(() => {}); } for (const s of [...L.padden, L.deck.intro, L.deck.outro]) if (s && s.lus && s.lus.buf && !s.lus.bezig && (s.lus.bpm !== L.T.bpm || s.lus.toon !== s.pitch)) rek(s).catch(() => {}); }, 120);
 
 /* ---------- bron en opname ---------- */
 async function koppel() {
@@ -189,13 +184,13 @@ cv.addEventListener('pointermove', e => {
     stuk.style.left = e.clientX + 'px'; stuk.style.top = e.clientY + 'px'; L.sleep(e.clientX, e.clientY, doel(e));
   }
 });
-function doel(e) { if (y0(e)) return null; const h = L.raak(e.clientX, e.clientY); return h.k === 'pad' && h.p === 'mond' ? h : h.k === 'shape' ? h.s.type === 'sample' || h.s.type === 'stem' ? h : { k: 'cell', g: h.s.g } : h.k === 'stap' || h.k === 'cell' ? h : null; }
+function doel(e) { if (y0(e)) return null; const h = L.raak(e.clientX, e.clientY); return h.k === 'pad' && h.p === 'mond' ? h : h.k === 'shape' ? h.s.type === 'sample' ? h : { k: 'cell', g: h.s.g } : h.k === 'stap' || h.k === 'cell' ? h : null; }
 const y0 = e => e.clientY > $('sampler').getBoundingClientRect().top;
 function einde(e) {
   const s = sl; sl = null; L.sleep(null); if (!s) return; const was = stuk; if (stuk) { stuk.remove(); stuk = null; }
   if (e.type !== 'pointercancel' && s.k !== 'stuk' && pad.lus) { mix(pad); return; } if (e.type === 'pointercancel' || s.k !== 'stuk') return; if (!was) { L.hoor(pad, s.i); return; }
   const h = doel(e); if (!h) return; const len = (pad.b - pad.a) / pad.sl, a = pad.a + len * s.i;
-  if (h.k === 'pad' || h.k === 'shape' && h.s.type === 'stem') { if (h.k === 'pad') { BEGIN.vocaal(pad.clip, a, a + len); zeg('Jouw stem zit op de mond, met autotune. Bijregelen kan op de startpagina.', 6); } else stem(h.s, pad.clip, a, a + len); if (!pad.lus && pad.sl === 1) L.setOn(pad, false); return; }
+  if (h.k === 'pad') { BEGIN.vocaal(pad.clip, a, a + len); zeg('Jouw stem zit op de mond, met autotune. Bijregelen kan op de startpagina.', 6); if (!pad.lus && pad.sl === 1) L.setOn(pad, false); return; }
   if (h.k === 'stap' && !pad.lus) { pad.pat[h.i] = s.i.toString(36); pad.auto = false; L.kies(pad); L.setOn(pad, true); if (L.stil) L.hoor(pad, s.i); return; }      // één stap
   if (h.k === 'stap') { pad.pat[h.i] = '0'; return; }
   // op een bel: inmixen. Een heel sample blijft in zijn eigen pad, een los stuk krijgt een lege
@@ -232,6 +227,6 @@ addEventListener('drop', e => { if (!heeft(e)) return; e.preventDefault(); diep 
 if (viaApp) { $('s-bron').querySelector('[value=tab]').text = 'App (schermopname)'; $('s-wissel').title = 'Tik om te wisselen tussen microfoon en app'; }
 try { kies(localStorage.getItem('phygital-bron') || 'mic'); } catch (e) { kies('mic'); }
 if (navigator.mediaDevices) apparaten().catch(() => {});
-window.SAMPLER = { lees, tipMeting, heleLus, isGeluid, viaApp, appBron, kies, zeg, vraag, knip, rek, leeg, mix, klaar, stem, zetIn, leidKnop, clipVan, rand, get melding() { return melding; }, laad, start, stop, los, get pad() { return pad; }, get opname() { return opname; }, get stroom() { return stroom; } };      // om te testen
+window.SAMPLER = { lees, tipMeting, heleLus, isGeluid, viaApp, appBron, kies, zeg, vraag, knip, rek, leeg, mix, klaar, zetIn, leidKnop, clipVan, rand, get melding() { return melding; }, laad, start, stop, los, get pad() { return pad; }, get opname() { return opname; }, get stroom() { return stroom; } };      // om te testen
 teken();
 })();

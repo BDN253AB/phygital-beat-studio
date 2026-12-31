@@ -39,7 +39,7 @@ async function vocal(v, nr) {
   const klank = []; for (let i = i0; i <= i1; i++) if (E[i] > top * .25 && (i === i0 || E[i] > (E[i - 2] || 0) * 1.35) && (!klank.length || (i - i0) * .02 - klank[klank.length - 1] > .11)) klank.push((i - i0) * .02);
   if (klank.length) klank[0] = Math.max(0, klank[0]); let kl = klank; if (fx.tel > .02 && klank.length > 1) { const q = await S.vraag('tel', { ch: r.out, sr, klank, bpm: L.T.bpm, sterk: fx.tel }); if (nr !== v.nr) return; r = { ...r, out: q.out }; kl = q.klank; }
   const buf = K.ac.createBuffer(1, r.out[0].length, sr); buf.copyToChannel(r.out[0], 0);
-  const oud = v.q; v.q = { buf, heel: buf, lus: null, klank: kl, vol: .62, fx: { ...fx } }; v.q.eind = staart(v.q, v.eind); L.zetVocal(v.q); deck.vocal = v.q; if (oud) for (const s of L.shapes) if (s.stem === oud) s.stem = v.q; v.staat.textContent = `${kort(buf.duration)} seconden${fx.tune > .01 ? r.toon > .12 ? ', autotune in de toonsoort van de beat' : ', geen toon gevonden om te stemmen' : ''}`;
+  v.q = { buf, heel: buf, lus: null, klank: kl, vol: .62, fx: { ...fx } }; v.q.eind = staart(v.q, v.eind); L.zetVocal(v.q); deck.vocal = v.q; v.staat.textContent = `${kort(buf.duration)} seconden${fx.tune > .01 ? r.toon > .12 ? ', autotune in de toonsoort van de beat' : ', geen toon gevonden om te stemmen' : ''}`;
 }
 /* wat er blijft hangen als de vocal uit is: de laatste n lettergrepen om te herhalen, en een uitgerekte laatste klank om vast te houden */
 function staart(q, e) {
@@ -105,14 +105,14 @@ $('naarbeat').onclick = dicht; blad.addEventListener('keydown', e => { if (e.key
 
 /* ---------- in het spel: tikken of slepen ---------- */
 let pak = null; const boven = e => e.clientY > $('sampler').getBoundingClientRect().top;
-function doel(d, e) { if (boven(e)) return null; const h = L.raak(e.clientX, e.clientY); if (d === 'vocal' && (h.k === 'pad' && h.p === 'mond' || h.k === 'shape' && h.s.type === 'stem')) return h; return h.k === 'cell' ? h : h.k === 'shape' ? h.s.type === 'sample' ? h : { k: 'cell', g: h.s.g } : null; }
+function doel(d, e) { if (boven(e)) return null; const h = L.raak(e.clientX, e.clientY); if (d === 'vocal' && h.k === 'pad' && h.p === 'mond') return h; return h.k === 'cell' ? h : h.k === 'shape' ? h.s.type === 'sample' ? h : { k: 'cell', g: h.s.g } : null; }
 for (const k of $('deck').querySelectorAll('[data-d]')) {
   const d = k.dataset.d; k.addEventListener('pointerdown', e => { if (e.button) return; pak = { d, k, x: e.clientX, y: e.clientY, el: null }; k.setPointerCapture(e.pointerId); if (d === 'vocal' && V.vocal.q && L.run && !(L.stuk && L.stuk.soort === 'vocal')) { pak.t = setTimeout(() => { if (pak && !pak.el) { pak.houdt = true; L.mondTik(true); } }, 200); } });
   k.addEventListener('pointermove', e => { if (!pak || pak.d !== d || !V[d].clip) return; if (!pak.el && Math.hypot(e.clientX - pak.x, e.clientY - pak.y) > 10) { clearTimeout(pak.t); if (pak.houdt) { pak.houdt = false; L.mondUit(); } pak.el = document.createElement('img'); pak.el.src = k.querySelector('img').src; pak.el.className = 'sleepdeel'; document.body.append(pak.el); } if (pak.el) { pak.el.style.left = e.clientX + 'px'; pak.el.style.top = e.clientY + 'px'; L.sleep(e.clientX, e.clientY, doel(d, e)); } });
   const op = e => {
     if (!pak || pak.d !== d) return; const p = pak; pak = null; clearTimeout(p.t); L.sleep(null); if (p.houdt) { L.mondTik(false); return; } if (p.el) p.el.remove(); if (e.type === 'pointercancel') return;
     if (!p.el) { tik(d); return; } const h = doel(d, e), v = V[d]; if (!h) return;
-    if (h.k === 'pad') return; if (h.k === 'shape' && h.s.type === 'stem') { L.stemOp(h.s, v.q); S.zeg('Deze mond zingt nu jouw vocal.', 4); return; }
+    if (h.k === 'pad') return;
     if (d !== 'vocal' && h.k === 'cell' && L.run && !L.run.pauze) { if (L.laag(d)) S.zeg(L.wil === d ? `${d === 'intro' ? 'De intro' : 'De outro'} komt er op de volgende maat tussendoor.` : 'Toch niet.', 4); else S.zeg('Er loopt al een intro, vocal of outro. Schuif die eerst weg.', 4); return; }
     const s = h.k === 'shape' ? h.s : L.padden.find(q => !q.clip); if (!s) { S.zeg('Alle pads zijn bezet. Sleep hem op een pad om die te vervangen.'); return; } const c = d === 'vocal' ? S.clipVan(v.q.buf, 'vocal') : v.clip; S.zetIn(s, c, d === 'vocal' ? 0 : v.a, d === 'vocal' ? c.buf.duration : v.b); S.mix(s, true);
   };
