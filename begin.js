@@ -60,7 +60,7 @@ function weg(d, stil) { const v = V[d]; v.nr++; v.clip = v.q = null; v.bezig = f
 function begintToon() { const e = L.eerste() || 'beat'; for (const b of document.querySelectorAll('[data-begint]')) { b.disabled = b.dataset.begint !== 'beat' && !V[b.dataset.begint].clip; b.setAttribute('aria-pressed', b.dataset.begint === e); } }
 function eindToon() { for (const b of document.querySelectorAll('[data-eind]')) b.setAttribute('aria-pressed', b.dataset.eind === V.vocal.eind.wijze); $('eind-n').value = V.vocal.eind.n; $('eind-t').textContent = V.vocal.eind.n; }
 function eindZet() { const v = V.vocal; eindToon(); if (v.q) v.q.eind = staart(v.q, v.eind); }
-document.querySelectorAll('[data-begint]').forEach(b => { b.onclick = () => { L.begint = b.dataset.begint; begintToon(); }; });
+document.querySelectorAll('[data-begint]').forEach(b => { b.onclick = () => { L.begint = b.dataset.begint; if (L.run && !L.run.neemt && L.state === 'speelt') { L.stilzetten(); zelfGepauzeerd = false; } begintToon(); }; });      // een andere start gekozen: play begint dan ook echt opnieuw, daarmee
 document.querySelectorAll('[data-eind]').forEach(b => { b.onclick = () => { V.vocal.eind.wijze = b.dataset.eind; eindZet(); }; });
 function toon(v) {
   const vol = !!v.clip; v.el.classList.toggle('vol', vol); v.el.querySelector('.hoor').disabled = !vol || v.bezig; v.el.querySelector('.weg').disabled = !vol;

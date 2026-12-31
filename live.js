@@ -212,7 +212,7 @@ function klankBij(buf, off) {         // vasthouden in een stilte: pak de laatst
 }
 /* de vocal vasthouden: recht = herhalen, naar links = terugspoelen, naar rechts = scratchen, alles op de tel. h = { off, van, p, v }; geeft de bronnen terug */
 const omgekeerd = new WeakMap(), SCRATCH = '><><>><.';
-function achterstevoren(buf) { let o = omgekeerd.get(buf); if (!o) { o = K.ac.createBuffer(1, buf.length, buf.sampleRate); const x = new Float32Array(buf.getChannelData(0)); x.reverse(); o.copyToChannel(x, 0); omgekeerd.set(buf, o); } return o; }
+function achterstevoren(buf) { let o = omgekeerd.get(buf); if (!o) { o = K.ac.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate); for (let c = 0; c < buf.numberOfChannels; c++) o.copyToChannel(new Float32Array(buf.getChannelData(c)).reverse(), c); omgekeerd.set(buf, o); } return o; }
 function vocaalStap(h, buf, rate, uit, t, n, sd) {
   const D = buf.duration, uitBron = [], ver = clamp((Math.abs(h.p) - 2) / 10, 0, 1), om = h.v > .85 ? .5 : h.v > .62 ? 1 : h.v > .3 ? 2 : 4;
   const speel = (terug, at, duur, plek, r2, boog, uitloop) => {
@@ -228,14 +228,18 @@ function vocaalStap(h, buf, rate, uit, t, n, sd) {
   if (n % Math.max(1, om)) return uitBron; for (let i = 0; i < (om < 1 ? 2 : 1); i++) speel(false, t + i * sd * om, om * sd * .74, h.van, rate); return uitBron;
 }
 function houStap(S, abs, t, sd) {
-  const D = deelVan[S.soort], vast = gekS && gekS.s === D, lus = S.q.lus, praat = S.soort === 'vocal' && !lus; if (!S.n || !vast && !S.h) return false;
+  const D = deelVan[S.soort], rond = run.afrond === S.soort, vast = rond || gekS && gekS.s === D, lus = S.q.lus, praat = S.soort === 'vocal' && !lus; if (!S.n || !vast && !S.h) return false;
   if (!S.h) { const pos = lus ? ((abs - S.abs) % lus.stappen + lus.stappen) % lus.stappen / lus.stappen * S.buf.duration : S.n.loop ? (t - S.van) * S.rate % S.buf.duration : Math.min((t - S.van) * S.rate, S.buf.duration - .12); S.h = { abs, off: Math.max(0, pos), van: klankBij(S.buf, Math.max(0, pos)), p: 0, v: .5 }; S.h.off0 = S.h.off; S.bg.gain.setTargetAtTime(0, t, .003); S.n.stop(t + .04); if (S.eind) S.eind = Infinity; }
-  const h = S.h, n = abs - h.abs; if (vast) { h.v = gekS.v; h.p = praat ? gekS.p : Math.round(gekS.p); }
-  if (praat && !vast) {               // los: hij gaat op de tel verder. Teruggespoeld = een heel aantal tellen terug, dus nog steeds gelijk met de beat
-    if (h.p <= -2) h.p = 0; const tel = 4 * sd * S.rate, terug = h.off0 - h.off, o = terug < .001 ? h.off0 : h.off0 - Math.ceil(terug / tel - .001) * tel, begin0 = o < 0;
+  const h = S.h, n = abs - h.abs; if (vast && gekS) { h.v = gekS.v; h.p = praat ? gekS.p : Math.round(gekS.p); }
+  if (!lus && !vast) {               // los: hij gaat op de tel verder. Teruggespoeld = een heel aantal tellen terug, dus nog steeds gelijk met de beat
+    if (praat && h.p <= -2) h.p = 0; const tel = 4 * sd * S.rate, terug = h.off0 - h.off, o = terug < .001 ? h.off0 : h.off0 - Math.ceil(terug / tel - .001) * tel, begin0 = o < 0;
     if (begin0 ? abs % 4 === 0 : n % 4 === 0) { const inS = S.in; S.h = null; stukStop(S, t, .003); stukBron(S, t, Math.max(0, o)); S.in = inS; return false; }
-  } else
-  if (!vast && (lus || n % 4 === 0)) { S.h = null; const o = lus ? ((abs - S.abs) % lus.stappen + lus.stappen) % lus.stappen / lus.stappen * lus.buf.duration : h.off, inS = S.in; stukStop(S, t, .003); stukBron(S, t, o); S.in = inS; return false; }
+  } else if (!vast) { S.h = null; const o = lus ? ((abs - S.abs) % lus.stappen + lus.stappen) % lus.stappen / lus.stappen * lus.buf.duration : h.off, inS = S.in; stukStop(S, t, .003); stukBron(S, t, o); S.in = inS; return false; }
+  if (!praat || rond) {               // intro en outro: eerst twee tellen terugspoelen, dan stotteren en komt de keuze om af te ronden. Bij het afronden spoelt hij door tot het slot
+    if (!rond && !h.vrij && vast && (n >= 8 || Math.abs(h.p) >= 1 || Math.abs(h.v - .5) > .12)) { h.vrij = true; afrondKeuze(D); }
+    if (rond || !h.vrij && vast) { if (lus && h.off <= sd * S.rate * 3.6) h.off += S.buf.duration; const z = { off: h.off, van: h.van, p: rond ? -11 : -6, v: .5 }; S.staarten = [...S.staarten.slice(-6), ...vocaalStap(z, S.buf, S.rate, S.inn, t, n, sd)]; h.off = z.off; h.van = null; beat(D, t, 1); return true; }
+    if (h.van == null) h.van = klankBij(S.buf, lus ? h.off % S.buf.duration : h.off);
+  }
   if (praat) { const l = vocaalStap(h, S.buf, S.rate, S.inn, t, n, sd); if (l.length) { S.staarten = [...S.staarten.slice(-6), ...l]; beat(D, t, 1); mouthT.push(t); } return true; }
   const om = h.v > .85 ? .5 : h.v > .62 ? 1 : h.v > .3 ? 2 : 4; if (n % Math.max(1, om)) return true;
   for (let i = 0; i < (om < 1 ? 2 : 1); i++) { const ac = K.ac, at = t + i * sd * om, duur = om * sd, b = ac.createBufferSource(), a = ac.createGain(); b.buffer = S.buf; b.loop = true; b.playbackRate.value = S.rate * Math.pow(2, h.p / 12); a.gain.setValueAtTime(0, at); a.gain.linearRampToValueAtTime(1, at + .003); a.gain.setValueAtTime(1, at + duur * .74 - .004); a.gain.linearRampToValueAtTime(0, at + duur * .74); b.connect(a); a.connect(S.inn); b.start(at, h.van); b.stop(at + duur); S.staarten = [...S.staarten.filter(x => x !== b).slice(-5), b]; }
@@ -578,7 +582,7 @@ function tick() {
   if (now() - run.nextT > .4) run.nextT = now() + .05;                                 // lag het tabblad stil: niet alles tegelijk inhalen
   while (run.nextT < now() + LOOK) {
     if (run.wilTrack && run.step % 16 === 0) { startTrack(run.nextT); return; }
-    if (state === 'sluit' && run.step % 16 === 0 && run.step > 0) { close(run.nextT); return; }
+    if (state === 'sluit' && run.step % 16 === 0 && run.step > (run.sluitNa || 0)) { close(run.nextT); return; }
     const sd = 15 / T.bpm; step(run.step, run.nextT, sd); run.times.push([run.nextT, run.step]); if (run.times.length > 64) run.times.shift();
     run.step++; run.nextT += 15 / T.bpm;
   }
@@ -667,6 +671,7 @@ function naarOpzet() {                // de track is klaar of afgebroken: alles 
   if (run) { const t = now(); endBuild(t, false); for (const k of ['drum', 'music', 'rev', 'dly']) { const x = master[k].gain; x.cancelScheduledValues(t); x.setTargetAtTime(0, t, .04); } if (rec && !rec.closed) { rec.quiet = true; recStop(t + .3); } }
   if (K.ac) { hush(now()); stukWeg(now()); lagenWeg(now()); lusUit(now()); } gekUit(); mixWeg(); run = null; pending = null; dreunOn = false; strip = []; state = 'stil'; for (const k in pads) pads[k] = 0; ptr.clear(); if (opzet) zetNeer(opzet);
 }
+function stilzetten(o = neerzet()) { const oud = opzet, rest = run && run.op && run.op.rest; opzet = o; naarOpzet(); opzet = oud; if (rest && rest.length) plan = { eerst: null, rest: [...rest] }; }      // stoppen zonder je opzet kwijt te raken
 const vlag = () => run && run.neemt ? finish() : opnemen();
 let fresh = null; const snap = () => JSON.stringify(shapes, (k, v) => ['x', 'y', 'n', 'hl', 'spot', 'hz', 'skip', 'since', 'tune', 'mijn', 'eigen', 'v', 'gate', 'out', 'clip', 'laatst', 'lus', 'loopt', 'stem', 'mixNr', 'mix', 'straks', 'wil', 'px', 'py', 'on2'].includes(k) ? undefined : v), dirty = () => state !== 'stil' || snap() !== versSnap || T.raw !== .5 || T.bpm !== bpm0;
 function restart() {                 // terug naar een schone machine; wat je al had gejamd blijft bewaard als laatste opname
@@ -677,9 +682,9 @@ function restart() {                 // terug naar een schone machine; wat je al
   const g = anderBegin(); for (const s of shapes) if (s.g === EIGEN) s.wasAan = s.on && !!s.clip; M.beat = M.sample = 1; if (K.ac) { hush(now()); stukWeg(now()); lagenWeg(now()); } gekUit(); mixWeg(); run = null; pending = null; dreunOn = false; strip = []; state = 'stil'; mo = { van: key, naar: g, u: key === g ? 1 : 0 }; for (const k in pads) pads[k] = 0; ptr.clear();
   JSON.parse(fresh || snap()).forEach((o, i) => { if (shapes[i].g === EIGEN) shapes[i].on = false; else Object.assign(shapes[i], o); vis.layer(shapes[i]).pq.length = 0; }); freshTunes(); preview(null); for (const k of DIR_ORDER) genres[k].vol = .7; vers(g); versSnap = snap();
   mee.melodie = vocOp = false;
-  geweest = false; opzet = null; begintMet = 'auto'; if (K.ac) lusUit(now()); T.bpm = bpm0; if (leider()) T.bpm = leider().lus.M.bpm; setRaw(.5); findKey(); if (K.ac) { applyAll(); delays(); flash(now(), .7); }
+  geweest = false; opzet = null; if (K.ac) lusUit(now()); T.bpm = bpm0; if (leider()) T.bpm = leider().lus.M.bpm; setRaw(.5); findKey(); if (K.ac) { applyAll(); delays(); flash(now(), .7); }
 }
-function reload() { const door = !!run; restart(); if (door) begin(); }      // speelde het, dan speelt het door met iets nieuws
+function reload() { const door = !!run; restart(); if (door) begin(eerste()); }      // speelde het, dan speelt het door met iets nieuws
 function finish() {
   if (state !== 'speelt') return; verder(); if (now() < run.t0) return; if (run.stuk && run.stuk.soort === 'outro' && !run.stuk.los) { run.stuk.def = true; return; } if (deck.outro) { run.wilOutro = true; return; }
   if (!run.neemt) return; state = 'sluit'; for (const k in pads) pads[k] = 0;
@@ -687,8 +692,19 @@ function finish() {
 function close(t) {                  // het slot: laatste klap, akkoord dat uitklinkt, geluid gaat dicht
   stukWeg(t, .05); lagenWeg(t, .05); endBuild(t, false); run.over = true; run.endT = t; hush(t); const ac = K.ac;
   for (const s of shapes) { if (!chan.has(s)) continue; const c = chan.get(s); for (const g of [c.a.g, c.b.g, c.rv, c.dl]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .05); } }
-  INST.ending(master, t); flash(t, 1); recStop(t + 4.2);
+  INST.ending(master, t); flash(t, 1); if (run.neemt) { recStop(t + 4.2); return; }
+  const r = run; setTimeout(() => { if (run === r) stilzetten(r.bewaard); }, (t - now() + 4.2) * 1000);      // geen opname: na de laatste klank is alles stil en staat je opzet er nog
 }
+/* na het terugspoelen van intro of outro: de keuze om er een eind aan te maken */
+let keuzeT = 0;
+function afrondKeuze(s) {
+  if (state !== 'speelt' || !run) return; const b = $('afrond'), r = shapeR(s), y = s.y - r - 58; let tot = now() + 6; $('afrondMp3').hidden = !run.neemt; b.dataset.deel = s.deel; b.style.left = clamp(s.x, 84, W - 84) + 'px'; b.style.top = (y > 118 ? y : s.y + r + 58) + 'px'; b.hidden = false;
+  clearInterval(keuzeT); keuzeT = setInterval(() => { if (gekS && gekS.s === s) tot = now() + 6; if (state !== 'speelt' || !run || run.pauze || now() > tot) { b.hidden = true; clearInterval(keuzeT); } }, 150);
+}
+function afronden(k) {                // het stuk spoelt terug tot de volgende maat, dan de laatste klap. Werd er opgenomen, dan komt daarna de mp3
+  $('afrond').hidden = true; if (state !== 'speelt' || !run || run.over || run.pauze) return; gekUit(); run.bewaard = neerzet(); run.afrond = k; run.sluitNa = run.step + 3; run.wilTrack = false; run.wilOutro = false; pending = null; for (const p in pads) pads[p] = 0; endBuild(now(), false); state = 'sluit';
+}
+$('afrond').onclick = () => afronden($('afrond').dataset.deel);
 
 /* ================= 4. opname en mp3 ================= */
 let worker = null, workerOK = false, rec = null, take = null, inline = null;
@@ -1249,14 +1265,14 @@ cv.addEventListener('pointermove', e => {
 function naarStijl(g2) { if (run && !run.over && !run.pauze) pending = pending === g2 || (g2 === beeldG()) ? null : g2; else if (run && run.pauze) pending = g2 === beeldG() ? null : g2; else takeover(g2); }
 function up(e) {
   const d = ptr.get(e.pointerId); if (!d) return; ptr.delete(e.pointerId); const gone = e.type === 'pointercancel';
-  clearTimeout(d.wacht); if (d.gek) { gekUit(); if (d.mond && d.los) laagWeg('vocal', now(), .03); return; } if (d.k === 'pad') { letGo(d.p); return; }
+  clearTimeout(d.wacht); if (d.gek) { gekUit(); const b = gone ? null : document.elementFromPoint(e.clientX, e.clientY); if (b && b.closest && b.closest('#afrond')) { afronden(d.s.deel); return; } if (d.mond && d.los) laagWeg('vocal', now(), .03); return; } if (d.k === 'pad') { letGo(d.p); return; }
   if (gone) return; if (d.k === 'leegmond') { if (!d.moved) press('mond'); return; }
   if (d.k === 'shape' && d.s && d.s.deel && !d.moved) { if (!d.s.on || d.was) deelTik(d.s); return; }      // net als een sample: de eerste tik kiest hem, de volgende zet hem uit
   if (d.k === 'shape' && d.s) zelf(d.s);
   if (d.k === 'shape' && !d.moved && run && !run.pauze && aanV(d.s) && !alleen()) { const k = d.s.g === EIGEN ? 'sample' : 'beat'; if (M[k] < .02) { M.doel[k] = 1; return; } }
   if (d.k === 'stap' || d.k === 'teken') do1('stap'); else if (d.k === 'schuif') do1('schuif'); else if (d.k === 'shape' && d.moved) do1('vorm'); else if (d.k === 'stijl') do1('genre');
   if (d.k === 'teken') { if (!d.moved && d.same) setNote(d.s, d.li, null, 0); }      // tik op een noot = weg
-  else if (d.k === 'begin' && !d.moved) run ? run.pauze ? verder() : pauze() : begin();
+  else if (d.k === 'begin' && !d.moved) run ? run.pauze ? verder() : pauze() : begin(eerste());
   else if (d.k === 'stop' && !d.moved) vlag();
   else if (d.k === 'opnieuw' && !d.moved) run && run.neemt ? naarOpzet() : reload();
   else if (d.k === 'terug') { state = 'klaar'; strip = take.strip || strip; $('klaar').hidden = false; }
@@ -1291,7 +1307,7 @@ addEventListener('keydown', e => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase();
   if (k === 'escape') { $('hulp').hidden = true; return; }
   if (state === 'klaar' || state === 'sluit' || !$('start').hidden) return;
-  if (k === ' ') { e.preventDefault(); state === 'stil' ? begin() : run.neemt ? finish() : run.pauze ? verder() : pauze(); }
+  if (k === ' ') { e.preventDefault(); state === 'stil' ? begin(eerste()) : run.neemt ? finish() : run.pauze ? verder() : pauze(); }
   else if (k === 'o') vlag();
   else if (k === 'p') run && run.pauze ? verder() : pauze();
   else if (k === 't') { do1('dreun'); dreunTap(); }
@@ -1307,7 +1323,7 @@ for (const k in deel) kleinBeeld(k);
 fresh = snap(); { const g = anderBegin(); vers(g); mo = { van: g, naar: g, u: 1 }; key = g; T.dir = g; T.bpm = bpm0; versSnap = snap(); } resize(); setInterval(tick, 25); requestAnimationFrame(frame);
 function hoor(s, i = 0) { if (!s.clip) return; wake(); if (!run) openUp(); const q = { ...s, laatst: hoor.n }; if (s.lus && s.lus.buf) Object.assign(q, { clip: { buf: s.lus.buf }, a: 0, b: s.lus.buf.duration, sl: 1 }); speel(q, i.toString(36), now() + .01, clamp(s.edge, 0, 1), { drum: run && run.pauze ? K.out : master.drum }); hoor.n = q.laatst; vis.layer(s).pulse = 1; }      // even luisteren, los van het ritme
 let L1 = null;
-window.LIVE = { K, delen, deelVan, deelTik, gekAan, gekUit, EIGEN, C, clamp, hoor, setOn(s, on, t) { setOn(s, on, t); if (on) erin(s); }, stukKleur, kleurVan, werk, sleutel, resize, wake() { wake(); return recReady; }, padden: shapes.filter(s => s.pad), kies(s) { sel = s; }, getint, deel, raak: (x, y) => hit(...unview(x, y)), sleep(x, y, to) { if (x === null) { sleep = null; return; } const p = unview(x, y); sleep = { x: p[0], y: p[1], to }; }, slaan(s) { vis.layer(s).pulse = 1; }, get stand() { return stand; }, set stand(v) { stand = v; resize(); }, fx, flits, vlieg, get mix() { return run && run.mix; }, get mo() { return mo; }, ex, naarStijl, invallen, mee, rij, get gek() { return gekS; }, get gekte() { return gekte; }, spat, get state() { return state; }, get take() { return take; }, get run() { return run; }, get stil() { return stil(); }, pauze, verder, deck, mengStand, mengZet, mengVloei, M, reload, get plan() { return plan; }, stukHand, stukBeat, stukVanzelf, finish, get stuk() { return run && run.stuk; }, get wil() { return run && (run.wilOutro ? 'outro' : run.wilLaag ? run.wilLaag : run.wilIntro ? run.eerst || 'intro' : null); }, laag(d = 'intro') { if (!run || run.wilOutro || run.wilIntro || run.stuk && !run.stuk.los) return false; run.wilLaag = run.wilLaag === d ? false : d; return true; },
+window.LIVE = { K, stilzetten, delen, deelVan, deelTik, gekAan, gekUit, EIGEN, C, clamp, hoor, setOn(s, on, t) { setOn(s, on, t); if (on) erin(s); }, stukKleur, kleurVan, werk, sleutel, resize, wake() { wake(); return recReady; }, padden: shapes.filter(s => s.pad), kies(s) { sel = s; }, getint, deel, raak: (x, y) => hit(...unview(x, y)), sleep(x, y, to) { if (x === null) { sleep = null; return; } const p = unview(x, y); sleep = { x: p[0], y: p[1], to }; }, slaan(s) { vis.layer(s).pulse = 1; }, get stand() { return stand; }, set stand(v) { stand = v; resize(); }, fx, flits, vlieg, get mix() { return run && run.mix; }, get mo() { return mo; }, ex, naarStijl, invallen, mee, rij, get gek() { return gekS; }, get gekte() { return gekte; }, spat, get state() { return state; }, get take() { return take; }, get run() { return run; }, get stil() { return stil(); }, pauze, verder, deck, mengStand, mengZet, mengVloei, M, reload, get plan() { return plan; }, stukHand, stukBeat, stukVanzelf, finish, get stuk() { return run && run.stuk; }, get wil() { return run && (run.wilOutro ? 'outro' : run.wilLaag ? run.wilLaag : run.wilIntro ? run.eerst || 'intro' : null); }, laag(d = 'intro') { if (!run || run.wilOutro || run.wilIntro || run.stuk && !run.stuk.los) return false; run.wilLaag = run.wilLaag === d ? false : d; return true; },
   mondUit() { pads.mond = 0; hush(now()); }, mondTik(aan) { if (aan) press('mond'); else letGo('mond'); }, toon: () => ({ root: grondtoon(DIRS[key]), scale: [...DIRS[key].scale] }), zetVocal(q) { knopStem = q; }, get vocal() { return knopStem; },
   luister(q) { wake(); if (!run) openUp(); if (L1) { L1.g.gain.setTargetAtTime(0, now(), .01); L1 = null; } if (!q) return 0; const r = K.buses(), B = { music: K.out, rev: r.rev, dly: r.dly }, t = now() + .03; if (q.fx) { L1 = zegEigen(q, B, t); return q.buf.duration; } const n = K.ac.createBufferSource(), g = K.ac.createGain(), b = q.lus ? q.lus.buf : q.heel; n.buffer = b; g.gain.value = q.lus ? q.lus.vol : q.vol; n.connect(g); g.connect(K.out); n.start(t); L1 = { g }; return b.duration; }, volgSample, wieLeidt, get leidt() { return leidt; }, get stemmen() { return !!knopStem; }, stemmenWeg() { if (K.ac) hush(now()); knopStem = null; }, get key() { return key; }, get sel() { return sel; }, get rec() { return rec; }, T, shapes, G, pads, genres, level: BOUWER.level, begin, finish, opnemen, vlag, restart, naarOpzet, neerzet, zetNeer, eerste, get opzet() { return opzet; }, get opzetKlaar() { return opzetKlaar(); }, get begint() { return begintMet; }, set begint(v) { begintMet = v; }, dirty, view, foc, links, get coach() { return coach; }, mouthT, now, dreunTap, get dreunOn() { return dreunOn; } };   // om te testen
 })();

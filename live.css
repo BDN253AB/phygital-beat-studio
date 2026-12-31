@@ -17,3 +17,5 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #05010c; }
 #klaar #bewaar { animation-duration: 5s; }
 #klaar #opnieuw { animation-delay: -4s; }
 @keyframes vrij { 50% { border-radius: 58% 42% 46% 54% / 43% 57% 45% 55%; } 100% { border-radius: 43% 57% 51% 49% / 57% 46% 54% 43%; rotate: 4deg; } }
+#afrond { position: fixed; z-index: 3; transform: translate(-50%, -50%); min-width: 136px; padding: 13px 20px 14px; border: 2px solid #fff; border-radius: 47% 53% 58% 42% / 55% 44% 56% 45%; background: #ff0096; color: #fff; font: 700 18px/1.15 ui-rounded, "Segoe UI", system-ui, sans-serif; box-shadow: 0 0 34px rgba(255,0,150,.6); cursor: pointer; touch-action: manipulation; animation: vrij 5s ease-in-out infinite alternate; }
+#afrond small { display: block; font-size: 13px; font-weight: 600; }

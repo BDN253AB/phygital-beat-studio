@@ -19,6 +19,7 @@
 <body>
 <canvas id="cv" aria-label="Live-machine: negen stijlen en je eigen samples"></canvas>
 <div id="safe" aria-hidden="true"></div>
+<button id="afrond" hidden>afronden<small id="afrondMp3">mp3 opslaan</small></button>
 <div id="klaar" hidden>
   <audio id="band"></audio>
   <button id="luister" aria-label="Luister terug"><svg viewBox="0 0 24 24"><path id="luisterP" d="M7 4l13 8-13 8z"/></svg></button>
@@ -86,7 +87,7 @@
   </section>
   </div>
   <div class="onder">
-  <div class="begint" role="group" aria-label="Waar begint de track mee"><span>De track begint met</span><button data-begint="intro">Intro</button><button data-begint="vocal">Vocal</button><button data-begint="beat">Beat</button></div>
+  <div class="begint" role="group" aria-label="Waar begint de track mee"><span>Begin met</span><button data-begint="intro">Intro</button><button data-begint="vocal">Vocal</button><button data-begint="beat">Beat</button></div>
   <button id="naarbeat"><img src="huid/schranz-akkoord.webp" alt="">Naar de beat</button>
   </div>
   <input id="b-bestand" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.mov" hidden>
@@ -104,7 +105,7 @@
 <li>De grote lippen onderin spelen altijd jouw vocal: tik en hij begint op de tel, houd vast en hij blijft herhalen op de maat. Schuif dan naar links om terug te spoelen, naar rechts om te scratchen, omhoog voor sneller. Zijn ze bleek, dan is er nog geen vocal. Je kunt er ook een stuk sample op slepen, dat wordt dan je vocal.</li>
 <li>Sleep een stuk naar een puntje op de ring: dan klinkt het alleen op die stap.</li></ul>
 <h4>Intro, vocal en outro</h4><ul>
-<li>Ze staan ook als vorm op de lijn: de handen zijn de intro, de lippen de vocal, de ufo de outro. Het mondje wacht bij de grijze bolletjes tot je het aantikt. Tik er een aan en hij loopt vanaf de volgende maat, nog een tik en hij is uit. Houd hem vast en hij stottert: omhoog is sneller, opzij is hoger of lager (bij de vocal: links terugspoelen, rechts scratchen). Laat je los, dan gaat hij verder. Met de ring verander je de toon en knip je stukjes weg, met de vier schuiven volume, rauwheid, filter en galm.</li>
+<li>Ze staan ook als vorm op de lijn: de handen zijn de intro, de lippen de vocal, de ufo de outro. Het mondje wacht bij de grijze bolletjes tot je het aantikt. Tik er een aan en hij loopt vanaf de volgende maat, nog een tik en hij is uit. Houd de intro of outro vast en hij spoelt eerst twee tellen terug. Daarna verschijnt <b>afronden</b>: tik erop, of schuif je vinger erheen en laat los. Dan komt het slot, en als je aan het opnemen was je mp3. Blijf je vasthouden, dan stottert hij: omhoog is sneller, opzij is hoger of lager (bij de vocal: links terugspoelen, rechts scratchen). Laat je los, dan gaat hij verder. Met de ring verander je de toon en knip je stukjes weg, met de vier schuiven volume, rauwheid, filter en galm.</li>
 <li>Tik op een leeg plaatje naast de golfvorm: dan open je de startpagina. Tik op een gevuld plaatje: dan komt het erin, nog een tik en het gaat weer weg.</li>
 <li>Sleep de intro of outro op de sliert terwijl de beat loopt: hij speelt er op de volgende maat tussendoor, zo vaak je wilt. De track gaat gewoon door. Sleep je hem op een stip eronder, dan wordt het een vorm die blijft.</li>
 <li>Beat, sample, vocal, intro en outro hebben elk een eigen schuif. Omhoog is erin, omlaag is eruit. Met de knop eronder gaat het vanzelf in twee maten. Op een smal scherm open je de schuiven met mix. Wat je erin mixt begint op de volgende maat en blijft lopen tot jij hem weghaalt.</li>
@@ -112,7 +113,7 @@
 <li>Met een outro is de finishvlag eerst het begin van de outro. Nog een keer, of Definitief, sluit de track af.</li></ul>
 <h4>Eerst een opzet, dan de track</h4><ul>
 <li>Het ei laat je opzet lopen en pauzeert (ook met spatie). Er wordt niets opgenomen, dus zet alles rustig neer.</li>
-<li>Staat het? Tik op track opnemen (of druk O). Je hoort vier tellen, dan begint de track: met de intro, de vocal of meteen de beat.</li>
+<li>Bij <b>beginnen met</b> op de startpagina kies je waar play en je track mee starten: intro, vocal of beat.</li><li>Staat het? Tik op track opnemen (of druk O). Je hoort vier tellen, dan begint de track: met de intro, de vocal of meteen de beat.</li>
 <li>Tijdens het opnemen kun je alles live aanpassen. De finishvlag maakt er een mp3 van. Daarna staat je opzet weer precies zoals ervoor.</li>
 <li>Tik je de vocal aan als alles stil is, dan begint hij alleen. Het laatste stukje blijft hangen. Tik intussen kick, bas of hihat aan om ze erin te gooien en schuif de vocal weg.</li></ul>
 <h4>Bewaren</h4><ul>
